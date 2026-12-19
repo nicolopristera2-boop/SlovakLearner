@@ -1,0 +1,1313 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Palestra Slovacco • Flashcard, Verbi e Frasi</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- OCR nel browser (le immagini non lasciano mai il dispositivo) -->
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+    <style>
+        body { font-family: 'Plus Jakarta Sans', sans-serif; }
+        .tab-active {
+            background: linear-gradient(135deg, #4f46e5, #0284c7);
+            color: #ffffff;
+            box-shadow: 0 10px 25px -5px rgba(79, 70, 229, 0.35);
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col items-center justify-between p-3 sm:p-6">
+
+    <!-- HEADER & 3-PAGE NAVIGATION -->
+    <header class="w-full max-w-3xl space-y-4 pb-4 border-b border-slate-800/80">
+        <div class="flex flex-wrap justify-between items-center gap-2">
+            <div>
+                <h1 class="text-lg sm:text-xl font-bold bg-gradient-to-r from-indigo-400 via-sky-400 to-emerald-400 bg-clip-text text-transparent">
+                    🇸🇰 Slovenčina Studio 🇮🇹
+                </h1>
+                <p class="text-xs text-slate-400">Flashcard • Coniugazione Verbi • Frasi per Caso</p>
+            </div>
+
+        <nav class="grid grid-cols-3 gap-2">
+            <button onclick="switchPage('vocab')" id="nav-vocab" class="py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold transition tab-active">
+                1. Flashcard
+            </button>
+            <button onclick="switchPage('verbs')" id="nav-verbs" class="py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold transition bg-slate-900 text-slate-400 hover:text-white border border-slate-800">
+                2. Verbi
+            </button>
+            <button onclick="switchPage('sentences')" id="nav-sentences" class="py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold transition bg-slate-900 text-slate-400 hover:text-white border border-slate-800">
+                3. Frasi & Casi
+            </button>
+        </nav>
+    </header>
+
+    <!-- MAIN CONTENT -->
+    <main class="w-full max-w-3xl my-auto py-6">
+
+        <!-- ========================================================= -->
+        <!-- PAGINA 1: FLASHCARD VOCABOLARIO + GESTIONE PAROLE         -->
+        <!-- ========================================================= -->
+        <section id="page-vocab" class="space-y-6">
+            <div class="flex justify-between items-center">
+                <div class="flex gap-2">
+                    <button onclick="setVocabSubTab('study')" id="vsub-study" class="px-4 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white">Allenamento</button>
+                    <button onclick="setVocabSubTab('manage')" id="vsub-manage" class="px-4 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-slate-400 border border-slate-800">Parole (<span id="vocab-count-badge">0</span>)</button>
+                </div>
+                <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer bg-slate-900 px-3 py-1.5 rounded-lg border border-slate-800">
+                    <input type="checkbox" id="vocab-discover-toggle" checked class="accent-indigo-500 rounded">
+                    Scopri nuove parole
+                </label>
+            </div>
+
+            <!-- Sub-tab Studio Vocabolario -->
+            <div id="vocab-study-box" class="space-y-4">
+                <div id="vocab-new-banner" class="hidden bg-emerald-950/60 border border-emerald-500/40 text-emerald-300 text-xs px-4 py-2.5 rounded-2xl">
+                    ✨ Nuova parola scoperta e aggiunta al tuo mazzo!
+                </div>
+
+                <div class="flex justify-between items-center bg-slate-900/70 p-3.5 rounded-2xl border border-slate-800 text-xs sm:text-sm">
+                    <span class="text-slate-400">Carta <strong id="v-curr" class="text-white">1</strong> / <strong id="v-tot" class="text-white">0</strong></span>
+                    <div class="flex gap-4">
+                        <span class="text-emerald-400 font-semibold">✓ <span id="v-ok">0</span></span>
+                        <span class="text-rose-400 font-semibold">✕ <span id="v-ko">0</span></span>
+                    </div>
+                </div>
+
+                <div class="bg-slate-900 border border-slate-800 p-6 sm:p-8 rounded-3xl shadow-xl text-center space-y-6">
+                    <span class="text-[11px] uppercase tracking-wider text-indigo-400 font-semibold bg-indigo-500/10 px-3 py-1 rounded-full">
+                        Traduci in slovacco
+                    </span>
+                    <h2 id="v-prompt" class="text-2xl sm:text-4xl font-bold text-white">--</h2>
+
+                    <form onsubmit="checkVocabAnswer(event)" class="space-y-3">
+                        <input type="text" id="v-input" autocomplete="off" placeholder="Scrivi la parola in slovacco..."
+                            class="w-full bg-slate-950 border border-slate-700 rounded-2xl px-4 py-3.5 text-center text-lg text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500">
+                        <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-3.5 rounded-2xl transition">
+                            Verifica Risposta
+                        </button>
+                    </form>
+
+                    <div id="v-feedback" class="hidden p-4 rounded-2xl text-sm font-medium"></div>
+                    <button onclick="startVocabSession()" class="text-xs text-slate-400 hover:text-white underline">
+                        Nuova sessione casuale
+                    </button>
+                </div>
+            </div>
+
+            <!-- Sub-tab Gestione Vocabolario -->
+            <div id="vocab-manage-box" class="hidden space-y-4">
+
+                <!-- IMPORTA DA FOTO / IMMAGINE -->
+                <div class="bg-slate-900 border border-slate-800 p-5 rounded-3xl space-y-4">
+                    <div class="flex items-center justify-between gap-2">
+                        <h3 class="text-sm font-bold text-white">📷 Importa parole da foto</h3>
+                        <select id="ocr-order" class="bg-slate-950 border border-slate-700 text-white text-xs rounded-xl px-2 py-1.5">
+                            <option value="auto">Ordine: automatico</option>
+                            <option value="sk-it">Slovacco = Italiano</option>
+                            <option value="it-sk">Italiano = Slovacco</option>
+                        </select>
+                    </div>
+
+                    <div id="ocr-drop" class="border-2 border-dashed border-slate-700 rounded-2xl p-5 text-center text-xs text-slate-400 space-y-3 transition">
+                        <p>Trascina qui un'immagine, incollala (Ctrl/Cmd+V) oppure scegli un'opzione:</p>
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <button type="button" onclick="document.getElementById('ocr-camera').click()" class="bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-3 rounded-xl text-sm transition">
+                                📸 Scatta foto
+                            </button>
+                            <button type="button" onclick="document.getElementById('ocr-file').click()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold py-3 rounded-xl text-sm transition">
+                                🖼️ Carica immagine
+                            </button>
+                        </div>
+                        <input type="file" id="ocr-camera" accept="image/*" capture="environment" class="hidden">
+                        <input type="file" id="ocr-file" accept="image/*" multiple class="hidden">
+                        <p class="text-[11px] text-slate-500">Formati riconosciuti: <em>dom = casa</em>, <em>dom - casa</em>, <em>dom → casa</em>, <em>dom: casa</em>, oppure due colonne affiancate.</p>
+                    </div>
+
+                    <div id="ocr-status" class="hidden text-xs bg-sky-950/60 border border-sky-500/40 text-sky-300 px-4 py-2.5 rounded-2xl space-y-2">
+                        <div id="ocr-status-text">--</div>
+                        <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden"><div id="ocr-bar" class="h-full bg-sky-400 transition-all" style="width:0%"></div></div>
+                    </div>
+
+                    <div id="ocr-results" class="hidden space-y-3">
+                        <p class="text-xs text-slate-300">Controlla e correggi le coppie trovate, poi aggiungile:</p>
+                        <div id="ocr-rows" class="bg-slate-950 border border-slate-800 rounded-2xl max-h-96 overflow-y-auto divide-y divide-slate-800/80"></div>
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <button type="button" onclick="addOcrSelected()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold py-2.5 rounded-xl transition">
+                                + Aggiungi selezionate
+                            </button>
+                            <button type="button" onclick="clearOcrResults()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-semibold py-2.5 rounded-xl transition">
+                                Annulla
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <form onsubmit="addVocabWord(event)" class="bg-slate-900 border border-slate-800 p-5 rounded-3xl grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <input type="text" id="new-v-it" placeholder="Italiano (es. pane)" required class="bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white">
+                    <input type="text" id="new-v-sk" placeholder="Slovacco (es. chlieb)" required class="bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white">
+                    <button type="submit" class="sm:col-span-2 bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold py-2.5 rounded-xl transition">
+                        + Aggiungi al Vocabolario
+                    </button>
+                </form>
+                <div id="vocab-list" class="bg-slate-900 border border-slate-800 rounded-3xl max-h-80 overflow-y-auto divide-y divide-slate-800/80"></div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- PAGINA 2: ESERCIZIO CONIUGAZIONE VERBI                   -->
+        <!-- ========================================================= -->
+        <section id="page-verbs" class="hidden space-y-6">
+            <div class="flex justify-between items-center">
+                <div class="flex gap-2">
+                    <button onclick="setVerbSubTab('study')" id="versub-study" class="px-4 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white">Coniuga</button>
+                    <button onclick="setVerbSubTab('manage')" id="versub-manage" class="px-4 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-slate-400 border border-slate-800">Verbi (<span id="verb-count-badge">0</span>)</button>
+                </div>
+                <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer bg-slate-900 px-3 py-1.5 rounded-lg border border-slate-800">
+                    <input type="checkbox" id="verb-discover-toggle" checked class="accent-indigo-500 rounded">
+                    Scopri nuovi verbi
+                </label>
+            </div>
+
+            <!-- Sub-tab Studio Verbi -->
+            <div id="verb-study-box" class="space-y-4">
+                <div id="verb-new-banner" class="hidden bg-emerald-950/60 border border-emerald-500/40 text-emerald-300 text-xs px-4 py-2.5 rounded-2xl">
+                    ✨ Nuovo verbo sbloccato e aggiunto alle flashcard verbi!
+                </div>
+
+                <div class="flex justify-between items-center bg-slate-900/70 p-3.5 rounded-2xl border border-slate-800 text-xs sm:text-sm">
+                    <span class="text-slate-400">Tempo: <strong class="text-sky-400">Presente indicativo</strong></span>
+                    <div class="flex gap-4">
+                        <span class="text-emerald-400 font-semibold">✓ <span id="vb-ok">0</span></span>
+                        <span class="text-rose-400 font-semibold">✕ <span id="vb-ko">0</span></span>
+                    </div>
+                </div>
+
+                <div class="bg-slate-900 border border-slate-800 p-6 sm:p-8 rounded-3xl shadow-xl text-center space-y-5">
+                    <div class="space-y-1">
+                        <span class="text-xs text-sky-400 font-semibold uppercase tracking-wider">Verbo</span>
+                        <h2 id="vb-infinitive" class="text-3xl font-bold text-white">--</h2>
+                        <p id="vb-meaning" class="text-sm text-slate-400">--</p>
+                    </div>
+
+                    <div class="bg-slate-950 border border-slate-800 rounded-2xl py-3 px-4 inline-block">
+                        <span class="text-xs text-slate-400 mr-2">Pronome / Persona:</span>
+                        <strong id="vb-pronoun" class="text-lg text-amber-300">--</strong>
+                    </div>
+
+                    <form onsubmit="checkVerbAnswer(event)" class="space-y-3">
+                        <input type="text" id="vb-input" autocomplete="off" placeholder="Scrivi la forma coniugata..."
+                            class="w-full bg-slate-950 border border-slate-700 rounded-2xl px-4 py-3.5 text-center text-lg text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500">
+                        <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-3.5 rounded-2xl transition">
+                            Controlla Coniugazione
+                        </button>
+                    </form>
+
+                    <div id="vb-feedback" class="hidden p-4 rounded-2xl text-sm font-medium"></div>
+                    <button onclick="nextVerbQuestion()" class="text-xs text-slate-400 hover:text-white underline">
+                        Prossimo verbo casuale
+                    </button>
+                </div>
+            </div>
+
+            <!-- Sub-tab Gestione Verbi -->
+            <div id="verb-manage-box" class="hidden space-y-4">
+                <form onsubmit="addCustomVerb(event)" class="bg-slate-900 border border-slate-800 p-5 rounded-3xl space-y-3">
+                    <h3 class="text-sm font-bold text-white">Aggiungi Nuovo Verbo (Presente)</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <input type="text" id="nv-inf" placeholder="Infinito slovacco (es. variť)" required class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white">
+                        <input type="text" id="nv-it" placeholder="Significato italiano (es. cucinare)" required class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white">
+                        <input type="text" id="nv-ja" placeholder="ja (es. varím)" required class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white">
+                        <input type="text" id="nv-ty" placeholder="ty (es. varíš)" required class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white">
+                        <input type="text" id="nv-on" placeholder="on/ona (es. varí)" required class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white">
+                        <input type="text" id="nv-my" placeholder="my (es. varíme)" required class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white">
+                        <input type="text" id="nv-vy" placeholder="vy (es. varíte)" required class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white">
+                        <input type="text" id="nv-oni" placeholder="oni (es. varia)" required class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white">
+                    </div>
+                    <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold py-2.5 rounded-xl transition">
+                        + Salva Verbo
+                    </button>
+                </form>
+                <div id="verb-list" class="bg-slate-900 border border-slate-800 rounded-3xl max-h-80 overflow-y-auto divide-y divide-slate-800/80"></div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- PAGINA 3: FRASI PER CASO GRAMMATICALE (NOMINATIVO, GENITIVO...) -->
+        <!-- ========================================================= -->
+        <section id="page-sentences" class="hidden space-y-6">
+            <div class="bg-slate-900 border border-slate-800 p-4 rounded-2xl flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-2">
+                    <label for="case-select" class="text-xs font-semibold text-slate-400">Caso:</label>
+                    <select id="case-select" onchange="generateSentenceExercise()" class="bg-slate-950 border border-slate-700 text-white text-xs sm:text-sm rounded-xl px-3 py-2 focus:outline-none focus:border-indigo-500">
+                        <option value="random">🎲 Random (Tutti i casi)</option>
+                        <option value="nominativ">Nominatív (Soggetto)</option>
+                        <option value="genitiv">Genitív (z/zo, bez)</option>
+                        <option value="dativ">Datív (k/ku, -ovi)</option>
+                        <option value="akuzativ">Akuzatív (Oggetto)</option>
+                        <option value="lokal">Lokál (v/vo, na)</option>
+                        <option value="instrumental">Inštrumentál (s/so)</option>
+                    </select>
+                </div>
+
+                <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+                    <input type="checkbox" id="sentence-discover-toggle" checked class="accent-indigo-500 rounded">
+                    Inserisci novità nei mazzi
+                </label>
+            </div>
+
+            <div id="sentence-discovered-box" class="hidden bg-emerald-950/60 border border-emerald-500/40 text-emerald-300 text-xs px-4 py-3 rounded-2xl space-y-1"></div>
+
+            <div class="bg-slate-900 border border-slate-800 p-6 sm:p-8 rounded-3xl shadow-xl space-y-6">
+                <div class="flex justify-between items-center text-xs">
+                    <span id="s-case-badge" class="px-3 py-1 rounded-full font-semibold bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">
+                        Caso: --
+                    </span>
+                    <div class="flex gap-3 font-semibold">
+                        <span class="text-emerald-400">✓ <span id="s-ok">0</span></span>
+                        <span class="text-rose-400">✕ <span id="s-ko">0</span></span>
+                    </div>
+                </div>
+
+                <div class="text-center space-y-2 py-2">
+                    <p class="text-xs uppercase tracking-wider text-slate-400">Traduci in slovacco</p>
+                    <h2 id="s-prompt-it" class="text-xl sm:text-2xl font-bold text-white">--</h2>
+                    <p id="s-hint" class="text-xs text-slate-400 italic"></p>
+                </div>
+
+                <form onsubmit="checkSentenceAnswer(event)" class="space-y-3">
+                    <input type="text" id="s-input" autocomplete="off" placeholder="Scrivi la frase tradotta in slovacco..."
+                        class="w-full bg-slate-950 border border-slate-700 rounded-2xl px-4 py-3.5 text-center text-base sm:text-lg text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <button type="submit" class="bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-3.5 rounded-2xl transition">
+                            Verifica Frase
+                        </button>
+                        <button type="button" onclick="generateSentenceExercise()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold py-3.5 rounded-2xl transition">
+                            Nuova Frase
+                        </button>
+                    </div>
+                </form>
+
+                <div id="s-feedback" class="hidden p-4 rounded-2xl text-sm font-medium"></div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="text-xs text-slate-500 py-3 text-center">
+        Slovenčina Studio • Dati salvati in locale nel browser
+    </footer>
+
+    <script>
+        // =========================================================
+        // 1. DIZIONARIO BASE (PAROLE INVIATE + SCREENSHOT SENZA DOPPIONI)
+        // =========================================================
+        const INITIAL_VOCAB = [
+            { sk: "dieťa", it: "bambino", pos: "noun", gender: "n" },
+            { sk: "dom", it: "casa", pos: "noun", gender: "m_inan", loc: "dome", gen: "domu", acc: "dom", dat: "domu", inst: "domom" },
+            { sk: "doma", it: "a casa", pos: "adv" },
+            { sk: "futbalista", it: "calciatore", pos: "noun", gender: "m_anim", gen: "futbalistu", acc: "futbalistu", dat: "futbalistovi", loc: "futbalistovi", inst: "futbalistom" },
+            { sk: "kniha", it: "libro", pos: "noun", gender: "f", gen: "knihy", acc: "knihu", dat: "knihe", loc: "knihe", inst: "knihou" },
+            { sk: "kosť", it: "osso", pos: "noun", gender: "f" },
+            { sk: "kvet", it: "fiore", pos: "noun", gender: "m_inan", gen: "kvetu", acc: "kvet", dat: "kvetu", loc: "kvete", inst: "kvetom" },
+            { sk: "lekáreň", it: "farmacia", pos: "noun", gender: "f", loc: "lekárni", gen: "lekárne", acc: "lekáreň" },
+            { sk: "mačka", it: "gatta", pos: "noun", gender: "f", gen: "mačky", acc: "mačku", dat: "mačke", loc: "mačke", inst: "mačkou" },
+            { sk: "múzeum", it: "museo", pos: "noun", gender: "n", gen: "múzea", acc: "múzeum", loc: "múzeu", inst: "múzeom" },
+            { sk: "muž", it: "uomo", pos: "noun", gender: "m_anim", gen: "muža", acc: "muža", dat: "mužovi", loc: "mužovi", inst: "mužom" },
+            { sk: "námestie", it: "piazza", pos: "noun", gender: "n", loc: "námestí", gen: "námestia", acc: "námestie" },
+            { sk: "pes", it: "cane", pos: "noun", gender: "m_anim", gen: "psa", acc: "psa", dat: "psovi", loc: "psovi", inst: "psom" },
+            { sk: "posteľ", it: "letto", pos: "noun", gender: "f", loc: "posteli" },
+            { sk: "ruža", it: "rosa", pos: "noun", gender: "f", gen: "ruže", acc: "ružu" },
+            { sk: "srdce", it: "cuore", pos: "noun", gender: "n" },
+            { sk: "šteňa", it: "cucciolo", pos: "noun", gender: "n" },
+            { sk: "žena", it: "donna", pos: "noun", gender: "f", gen: "ženy", acc: "ženu", dat: "žene", loc: "žene", inst: "ženou" },
+            { sk: "vysoký", it: "alto", pos: "adj" },
+            { sk: "nízky", it: "basso", pos: "adj" },
+            { sk: "veľký", it: "grande", pos: "adj" },
+            { sk: "malý", it: "piccolo", pos: "adj" },
+            { sk: "pekný", it: "bello", pos: "adj" },
+            { sk: "krásny", it: "bellissimo", pos: "adj" },
+            { sk: "dobrý", it: "buono", pos: "adj" },
+            { sk: "nový", it: "nuovo", pos: "adj" },
+            { sk: "starý", it: "vecchio", pos: "adj" },
+            { sk: "moderný", it: "moderno", pos: "adj" },
+            { sk: "červený", it: "rosso", pos: "adj" },
+            { sk: "zelený", it: "verde", pos: "adj" },
+            { sk: "čierny", it: "nero", pos: "adj" },
+            { sk: "biely", it: "bianco", pos: "adj" },
+            { sk: "modrý", it: "blu", pos: "adj" },
+            { sk: "žltý", it: "giallo", pos: "adj" },
+            { sk: "kto", it: "chi", pos: "pron" },
+            { sk: "čo", it: "che cosa", pos: "pron" },
+            { sk: "aký, aká, aké", it: "quale, cosa", pos: "pron" },
+            { sk: "ten, tá, to", it: "quello/a", pos: "pron" },
+            { sk: "tento, táto, toto", it: "questo/a", pos: "pron" },
+            { sk: "nejaký, nejaká, nejaké", it: "qualche, un, una, uno, un’", pos: "pron" },
+            { sk: "je", it: "è", pos: "other" },
+            { sk: "veľmi", it: "molto", pos: "adv" },
+            { sk: "tam", it: "lì", pos: "adv" },
+            { sk: "tu", it: "qui", pos: "adv" },
+            { sk: "a", it: "e", pos: "conj" },
+            { sk: "alebo", it: "o", pos: "conj" },
+            { sk: "jazyk", it: "lingua", pos: "noun", gender: "m_inan" },
+            { sk: "rok", it: "anno", pos: "noun", gender: "m_inan" },
+            { sk: "Slovensko", it: "Slovacchia", pos: "noun", gender: "n", loc: "Slovensku", gen: "Slovenska" },
+            { sk: "Poľsko", it: "Polonia", pos: "noun", gender: "n", loc: "Poľsku" },
+            { sk: "Nemecko", it: "Germania", pos: "noun", gender: "n", loc: "Nemecku" },
+            { sk: "Litva", it: "Lituania", pos: "noun", gender: "f" },
+            { sk: "Anglicko", it: "Inghilterra", pos: "noun", gender: "n" },
+            { sk: "mesto", it: "città", pos: "noun", gender: "n", gen: "mesta", acc: "mesto", dat: "mestu", loc: "meste", inst: "mestom" },
+            { sk: "hlavné mesto", it: "capitale", pos: "noun", gender: "n" },
+            { sk: "študent, študentka", it: "studente, studentessa", pos: "noun", gender: "m_anim" },
+            { sk: "ráno", it: "di mattina", pos: "adv" },
+            { sk: "večer", it: "di notte", pos: "adv" },
+            { sk: "internát", it: "casa dello studente", pos: "noun", gender: "m_inan", loc: "internáte" },
+            { sk: "list", it: "lettera", pos: "noun", gender: "m_inan", acc: "list", gen: "listu" },
+            { sk: "univerzita", it: "università", pos: "noun", gender: "f", loc: "univerzite" },
+            { sk: "po slovensky", it: "in slovacco", pos: "adv" },
+            { sk: "po poľsky", it: "in polacco", pos: "adv" },
+            { sk: "po nemecky", it: "in tedesco", pos: "adv" },
+            { sk: "po litovsky", it: "in lituano", pos: "adv" },
+            { sk: "po anglicky", it: "in inglese", pos: "adv" },
+            { sk: "ako", it: "come", pos: "adv" },
+            { sk: "odkiaľ", it: "da dove", pos: "adv" },
+            { sk: "kde", it: "dove", pos: "adv" },
+            { sk: "koľko", it: "quanto", pos: "adv" },
+            { sk: "ktorý", it: "quale", pos: "pron" },
+            { sk: "devätnásť", it: "diciannove", pos: "num" },
+            { sk: "dvadsať", it: "venti", pos: "num" },
+            { sk: "dvadsaťdva", it: "ventidue", pos: "num" },
+            { sk: "dvadsaťtri", it: "ventitré", pos: "num" },
+            { sk: "dvadsaťpäť", it: "venticinque", pos: "num" },
+            { sk: "dobre", it: "bene, ok", pos: "adv" },
+            { sk: "zle", it: "sbagliato", pos: "adv" },
+            { sk: "tiež, aj", it: "anche", pos: "adv" },
+            { sk: "áno", it: "si", pos: "other" },
+            { sk: "nie", it: "no", pos: "other" },
+            { sk: "ostatní", it: "altro", pos: "adj" },
+            { sk: "trochu", it: "un po', poco", pos: "adv" },
+            { sk: "na, v, vo", it: "su, sopra", pos: "prep" },
+            { sk: "z, zo", it: "da", pos: "prep" },
+            { sk: "teraz", it: "adesso", pos: "adv" },
+            { sk: "potom", it: "dopo", pos: "adv" },
+            { sk: "rodina", it: "famiglia", pos: "noun", gender: "f" },
+            { sk: "mama", it: "madre", pos: "noun", gender: "f", gen: "mamy", acc: "mamu", dat: "mame", loc: "mame", inst: "mamou" },
+            { sk: "otec", it: "padre", pos: "noun", gender: "m_anim", gen: "otca", acc: "otca", dat: "otcovi", loc: "otcovi", inst: "otcom" },
+            { sk: "rodičia", it: "genitori", pos: "noun", gender: "m_anim" },
+            { sk: "dcéra", it: "figlia", pos: "noun", gender: "f" },
+            { sk: "syn", it: "figlio", pos: "noun", gender: "m_anim" },
+            { sk: "sestra", it: "sorella", pos: "noun", gender: "f" },
+            { sk: "brat", it: "fratello", pos: "noun", gender: "m_anim" },
+            { sk: "súrodenci", it: "fratelli", pos: "noun", gender: "m_anim" },
+            { sk: "babka", it: "nonna", pos: "noun", gender: "f" },
+            { sk: "vnučka", it: "nipote (femmina)", pos: "noun", gender: "f" },
+            { sk: "vnuk", it: "nipote (maschio)", pos: "noun", gender: "m_anim" },
+            { sk: "vnúčatá", it: "nipoti", pos: "noun", gender: "n" },
+            { sk: "dievča", it: "ragazza", pos: "noun", gender: "n" },
+            { sk: "chlapec", it: "ragazzo", pos: "noun", gender: "m_anim" },
+            { sk: "priateľ", it: "amico", pos: "noun", gender: "m_anim", gen: "priateľa", acc: "priateľa", dat: "priateľovi", loc: "priateľovi", inst: "priateľom" },
+            { sk: "fotografia", it: "fotografia", pos: "noun", gender: "f" },
+            { sk: "meno", it: "nome", pos: "noun", gender: "n" },
+            { sk: "domáca úloha", it: "compito", pos: "noun", gender: "f" },
+            { sk: "stroj", it: "macchina", pos: "noun", gender: "m_inan" },
+            { sk: "gauč", it: "divano", pos: "noun", gender: "m_inan" },
+            { sk: "ulica", it: "strada", pos: "noun", gender: "f", loc: "ulici", gen: "ulice", acc: "ulicu" },
+            { sk: "okno", it: "finestra", pos: "noun", gender: "n" },
+            { sk: "kreslo", it: "poltrona", pos: "noun", gender: "n" },
+            { sk: "poschodie", it: "piano", pos: "noun", gender: "n" },
+            { sk: "zviera", it: "animale", pos: "noun", gender: "n" },
+            { sk: "mladý", it: "giovane", pos: "adj" },
+            { sk: "múdry", it: "saggio", pos: "adj" },
+            { sk: "hlúpy", it: "stupido", pos: "adj" },
+            { sk: "škaredý", it: "brutto", pos: "adj" },
+            { sk: "milý", it: "caro", pos: "adj" },
+            { sk: "čí, čia, čie", it: "di chi", pos: "pron" },
+            { sk: "môj", it: "mio", pos: "pron" },
+            { sk: "tvoj", it: "tuo", pos: "pron" },
+            { sk: "náš", it: "nostro", pos: "pron" },
+            { sk: "váš", it: "vostro", pos: "pron" },
+            { sk: "jeho", it: "suo (di lui)", pos: "pron" },
+            { sk: "jej", it: "suo (di lei)", pos: "pron" },
+            { sk: "ich", it: "loro", pos: "pron" },
+            { sk: "už", it: "già", pos: "adv" },
+            { sk: "ešte", it: "ancora", pos: "adv" },
+            { sk: "jeden", it: "uno", pos: "num" },
+            { sk: "dva", it: "due", pos: "num" },
+            { sk: "tri", it: "tre", pos: "num" },
+            { sk: "osem", it: "otto", pos: "num" },
+            { sk: "desať", it: "dieci", pos: "num" },
+            // Screenshot aggiuntivi (Ovocie, Nápoje, Telo, Týždeň, Zámená, Zvieratá, Pozdravy, Farby, Ľudia, Čísla)
+            { sk: "hruška", it: "pera", pos: "noun", gender: "f", acc: "hrušku", gen: "hrušky" },
+            { sk: "broskyňa", it: "pesca", pos: "noun", gender: "f", acc: "broskyňu", gen: "broskyne" },
+            { sk: "mango", it: "mango", pos: "noun", gender: "n", acc: "mango", gen: "manga" },
+            { sk: "melón", it: "melone", pos: "noun", gender: "m_inan", acc: "melón", gen: "melóna" },
+            { sk: "čerešňa", it: "ciliegia", pos: "noun", gender: "f", acc: "čerešňu", gen: "čerešne" },
+            { sk: "kiwi", it: "kiwi", pos: "noun", gender: "n" },
+            { sk: "banán", it: "banana", pos: "noun", gender: "m_inan", acc: "banán", gen: "banánu" },
+            { sk: "jablko", it: "mela", pos: "noun", gender: "n", acc: "jablko", gen: "jablka", dat: "jablku", loc: "jablku", inst: "jablkom" },
+            { sk: "pomaranč", it: "arancia", pos: "noun", gender: "m_inan", acc: "pomaranč", gen: "pomaranča" },
+            { sk: "hrozno", it: "uva", pos: "noun", gender: "n", acc: "hrozno", gen: "hrozna" },
+            { sk: "červený melón", it: "anguria", pos: "noun", gender: "m_inan" },
+            { sk: "citrón", it: "limone", pos: "noun", gender: "m_inan", acc: "citrón", gen: "citróna" },
+            { sk: "limonáda", it: "limonata", pos: "noun", gender: "f", acc: "limonádu", gen: "limonády" },
+            { sk: "horúca čokoláda", it: "cioccolata calda", pos: "noun", gender: "f" },
+            { sk: "kokosová voda", it: "acqua di cocco", pos: "noun", gender: "f" },
+            { sk: "mliečny koktail", it: "frappè", pos: "noun", gender: "m_inan" },
+            { sk: "perlivá voda", it: "acqua frizzante", pos: "noun", gender: "f" },
+            { sk: "energetický nápoj", it: "bevanda energetica", pos: "noun", gender: "m_inan" },
+            { sk: "voda", it: "acqua", pos: "noun", gender: "f", gen: "vody", acc: "vodu", dat: "vode", loc: "vode", inst: "vodou" },
+            { sk: "čaj", it: "tè", pos: "noun", gender: "m_inan", gen: "čaju", acc: "čaj", dat: "čaju", loc: "čaji", inst: "čajom" },
+            { sk: "káva", it: "caffè", pos: "noun", gender: "f", gen: "kávy", acc: "kávu", dat: "káve", loc: "káve", inst: "kávou" },
+            { sk: "mlieko", it: "latte", pos: "noun", gender: "n", gen: "mlieka", acc: "mlieko", dat: "mlieku", loc: "mlieku", inst: "mliekom" },
+            { sk: "džús", it: "succo", pos: "noun", gender: "m_inan", gen: "džúsu", acc: "džús", inst: "džúsom" },
+            { sk: "sýtený nápoj", it: "bibita gassata", pos: "noun", gender: "m_inan" },
+            { sk: "hlava", it: "testa", pos: "noun", gender: "f", gen: "hlavy", acc: "hlavu", loc: "hlave", inst: "hlavou" },
+            { sk: "krk", it: "collo", pos: "noun", gender: "m_inan", gen: "krku", acc: "krk", loc: "krku", inst: "krkom" },
+            { sk: "rameno", it: "spalla", pos: "noun", gender: "n" },
+            { sk: "ruky", it: "braccia", pos: "noun", gender: "f" },
+            { sk: "ruka", it: "mano", pos: "noun", gender: "f", gen: "ruky", acc: "ruku", loc: "ruke", inst: "rukou" },
+            { sk: "prst", it: "dito", pos: "noun", gender: "m_inan" },
+            { sk: "chrbát", it: "schiena", pos: "noun", gender: "m_inan" },
+            { sk: "noha", it: "gamba", pos: "noun", gender: "f", gen: "nohy", acc: "nohu", loc: "nohe", inst: "nohou" },
+            { sk: "koleno", it: "ginocchio", pos: "noun", gender: "n" },
+            { sk: "chodidlo", it: "piede", pos: "noun", gender: "n" },
+            { sk: "pondelok", it: "lunedì", pos: "noun", gender: "m_inan" },
+            { sk: "utorok", it: "martedì", pos: "noun", gender: "m_inan" },
+            { sk: "streda", it: "mercoledì", pos: "noun", gender: "f" },
+            { sk: "štvrtok", it: "giovedì", pos: "noun", gender: "m_inan" },
+            { sk: "piatok", it: "venerdì", pos: "noun", gender: "m_inan" },
+            { sk: "sobota", it: "sabato", pos: "noun", gender: "f" },
+            { sk: "nedeľa", it: "domenica", pos: "noun", gender: "f" },
+            { sk: "víkend", it: "fine settimana", pos: "noun", gender: "m_inan" },
+            { sk: "ja", it: "io", pos: "pron" },
+            { sk: "ty", it: "tu", pos: "pron" },
+            { sk: "on", it: "lui", pos: "pron" },
+            { sk: "ona", it: "lei", pos: "pron" },
+            { sk: "my", it: "noi", pos: "pron" },
+            { sk: "vy", it: "voi", pos: "pron" },
+            { sk: "medveď", it: "orso", pos: "noun", gender: "m_anim", gen: "medveďa", acc: "medveďa", inst: "medveďom" },
+            { sk: "prasa", it: "maiale", pos: "noun", gender: "n" },
+            { sk: "zebra", it: "zebra", pos: "noun", gender: "f", gen: "zebry", acc: "zebru" },
+            { sk: "žirafa", it: "giraffa", pos: "noun", gender: "f", gen: "žirafy", acc: "žirafu" },
+            { sk: "myš", it: "topo", pos: "noun", gender: "f", gen: "myši", acc: "myš" },
+            { sk: "králik", it: "coniglio", pos: "noun", gender: "m_anim", gen: "králika", acc: "králika", inst: "králikom" },
+            { sk: "krava", it: "mucca", pos: "noun", gender: "f", gen: "kravy", acc: "kravu", inst: "kravou" },
+            { sk: "kôň", it: "cavallo", pos: "noun", gender: "m_anim", gen: "koňa", acc: "koňa", inst: "koňom" },
+            { sk: "slon", it: "elefante", pos: "noun", gender: "m_anim", gen: "slona", acc: "slona", inst: "slonom" },
+            { sk: "lev", it: "leone", pos: "noun", gender: "m_anim", gen: "leva", acc: "leva", inst: "levom" },
+            { sk: "nie je za čo", it: "prego", pos: "phrase" },
+            { sk: "prepáč", it: "scusa", pos: "phrase" },
+            { sk: "prepáčte", it: "mi scusi", pos: "phrase" },
+            { sk: "dobré ráno", it: "buongiorno (mattina)", pos: "phrase" },
+            { sk: "dobré popoludnie", it: "buon pomeriggio", pos: "phrase" },
+            { sk: "dobrý večer", it: "buonasera", pos: "phrase" },
+            { sk: "sivá", it: "grigio", pos: "adj" },
+            { sk: "béžová", it: "beige", pos: "adj" },
+            { sk: "námornícka modrá", it: "blu marino", pos: "adj" },
+            { sk: "tyrkysová", it: "turchese", pos: "adj" },
+            { sk: "zlatá", it: "dorato", pos: "adj" },
+            { sk: "strieborná", it: "argentato", pos: "adj" },
+            { sk: "ahoj", it: "ciao", pos: "phrase" },
+            { sk: "čau", it: "ciao / arrivederci", pos: "phrase" },
+            { sk: "muži", it: "uomini", pos: "noun", gender: "m_anim" },
+            { sk: "ženy", it: "donne", pos: "noun", gender: "f" },
+            { sk: "čierna", it: "nero (femm.)", pos: "adj" },
+            { sk: "biela", it: "bianco (femm.)", pos: "adj" },
+            { sk: "červená", it: "rosso (femm.)", pos: "adj" },
+            { sk: "modrá", it: "blu (femm.)", pos: "adj" },
+            { sk: "zelená", it: "verde (femm.)", pos: "adj" },
+            { sk: "žltá", it: "giallo (femm.)", pos: "adj" },
+            { sk: "kamarát", it: "amico", pos: "noun", gender: "m_anim", gen: "kamaráta", acc: "kamaráta", dat: "kamarátovi", loc: "kamarátovi", inst: "kamarátom" },
+            { sk: "bábätko", it: "neonato", pos: "noun", gender: "n" },
+            { sk: "deti", it: "bambini", pos: "noun", gender: "n" },
+            { sk: "tínedžer", it: "adolescente", pos: "noun", gender: "m_anim" },
+            { sk: "dospelý", it: "adulto", pos: "noun", gender: "m_anim" },
+            { sk: "päť", it: "cinque", pos: "num" },
+            { sk: "šesť", it: "sei", pos: "num" },
+            { sk: "sedem", it: "sette", pos: "num" },
+            { sk: "deväť", it: "nove", pos: "num" },
+            { sk: "nula", it: "zero", pos: "num" },
+            { sk: "štyri", it: "quattro", pos: "num" }
+        ];
+
+        // Pool di parole extra che l'app può "scoprire" e inserire automaticamente nel vocabolario
+        const DISCOVERABLE_VOCAB = [
+            { sk: "chlieb", it: "pane", pos: "noun", gender: "m_inan", gen: "chleba", acc: "chlieb", loc: "chlebe", inst: "chlebom" },
+            { sk: "syra", it: "formaggio", pos: "noun", gender: "m_inan", gen: "syra", acc: "syr", loc: "syre", inst: "syrom" },
+            { sk: "stôl", it: "tavolo", pos: "noun", gender: "m_inan", gen: "stola", acc: "stôl", loc: "stole", inst: "stolom" },
+            { sk: "škola", it: "scuola", pos: "noun", gender: "f", gen: "školy", acc: "školu", loc: "škole", inst: "školou" },
+            { sk: "vlak", it: "treno", pos: "noun", gender: "m_inan", gen: "vlaku", acc: "vlak", loc: "vlaku", inst: "vlakom" },
+            { sk: "les", it: "bosco", pos: "noun", gender: "m_inan", gen: "lesa", acc: "les", loc: "lese", inst: "lesom" },
+            { sk: "slnko", it: "sole", pos: "noun", gender: "n", gen: "slnka", acc: "slnko", loc: "slnku", inst: "slnkom" },
+            { sk: "noc", it: "notte", pos: "noun", gender: "f", gen: "noci", acc: "noc", loc: "noci", inst: "nocou" }
+        ];
+
+        // =========================================================
+        // 2. VERBI INIZIALI + POOL DI VERBI NUOVI DA SCOPRIRE
+        // =========================================================
+        const INITIAL_VERBS = [
+            { inf: "byť", it: "essere", forms: { ja: "som", ty: "si", on: "je", my: "sme", vy: "ste", oni: "sú" } },
+            { inf: "mať", it: "avere", forms: { ja: "mám", ty: "máš", on: "má", my: "máme", vy: "máte", oni: "majú" } },
+            { inf: "bývať", it: "vivere / abitare", forms: { ja: "bývam", ty: "bývaš", on: "býva", my: "bývame", vy: "bývate", oni: "bývajú" } },
+            { inf: "robiť", it: "fare / lavorare", forms: { ja: "robím", ty: "robíš", on: "robí", my: "robíme", vy: "robíte", oni: "robia" } },
+            { inf: "čítať", it: "leggere", forms: { ja: "čítam", ty: "čítaš", on: "číta", my: "čítame", vy: "čítate", oni: "čítajú" } },
+            { inf: "písať", it: "scrivere", forms: { ja: "píšem", ty: "píšeš", on: "píše", my: "píšeme", vy: "píšete", oni: "píšu" } },
+            { inf: "piť", it: "bere", forms: { ja: "pijem", ty: "piješ", on: "pije", my: "pijeme", vy: "pijete", oni: "pijú" } },
+            { inf: "hovoriť", it: "parlare", forms: { ja: "hovorím", ty: "hovoríš", on: "hovorí", my: "hovoríme", vy: "hovoríte", oni: "hovoria" } },
+            { inf: "vidieť", it: "vedere", forms: { ja: "vidím", ty: "vidíš", on: "vidí", my: "vidíme", vy: "vidíte", oni: "vidia" } }
+        ];
+
+        const DISCOVERABLE_VERBS = [
+            { inf: "jesť", it: "mangiare", forms: { ja: "jem", ty: "ješ", on: "je", my: "jeme", vy: "jete", oni: "jedia" } },
+            { inf: "variť", it: "cucinare", forms: { ja: "varím", ty: "varíš", on: "varí", my: "varíme", vy: "varíte", oni: "varia" } },
+            { inf: "rozumieť", it: "capire", forms: { ja: "rozumiem", ty: "rozumieš", on: "rozumie", my: "rozumieme", vy: "rozumiete", oni: "rozumejú" } },
+            { inf: "čakať", it: "aspettare", forms: { ja: "čakám", ty: "čakáš", on: "čaká", my: "čakáme", vy: "čakáte", oni: "čakajú" } }
+        ];
+
+        // =========================================================
+        // STATO APPLICAZIONE & LOCALSTORAGE
+        // =========================================================
+        let vocab = JSON.parse(localStorage.getItem('sk_studio_vocab')) || [...INITIAL_VOCAB];
+        let verbs = JSON.parse(localStorage.getItem('sk_studio_verbs')) || [...INITIAL_VERBS];
+
+        function persistState() {
+            localStorage.setItem('sk_studio_vocab', JSON.stringify(vocab));
+            localStorage.setItem('sk_studio_verbs', JSON.stringify(verbs));
+            document.getElementById('vocab-count-badge').innerText = vocab.length;
+            document.getElementById('verb-count-badge').innerText = verbs.length;
+        }
+
+        function resetAllData() {
+            if (confirm("Vuoi ripristinare il vocabolario e i verbi iniziali?")) {
+                vocab = [...INITIAL_VOCAB];
+                verbs = [...INITIAL_VERBS];
+                persistState();
+                startVocabSession();
+                nextVerbQuestion();
+                generateSentenceExercise();
+                renderVocabList();
+                renderVerbList();
+            }
+        }
+
+        function normalizeSk(str) {
+            return (str || "").trim().toLowerCase().replace(/\s+/g, " ");
+        }
+
+        function shuffleArray(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        // =========================================================
+        // NAVIGAZIONE TRA LE 3 PAGINE
+        // =========================================================
+        function switchPage(page) {
+            ['vocab', 'verbs', 'sentences'].forEach(p => {
+                document.getElementById(`page-${p}`).classList.toggle('hidden', p !== page);
+                const btn = document.getElementById(`nav-${p}`);
+                btn.className = p === page
+                    ? "py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold transition tab-active"
+                    : "py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold transition bg-slate-900 text-slate-400 hover:text-white border border-slate-800";
+            });
+
+            if (page === 'vocab') startVocabSession();
+            if (page === 'verbs') nextVerbQuestion();
+            if (page === 'sentences') generateSentenceExercise();
+        }
+
+        // =========================================================
+        // PAGINA 1: VOCABOLARIO
+        // =========================================================
+        let vQueue = [], vIdx = 0, vOk = 0, vKo = 0, vCurrent = null;
+
+        function setVocabSubTab(sub) {
+            document.getElementById('vocab-study-box').classList.toggle('hidden', sub !== 'study');
+            document.getElementById('vocab-manage-box').classList.toggle('hidden', sub !== 'manage');
+            document.getElementById('vsub-study').className = sub === 'study'
+                ? "px-4 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white"
+                : "px-4 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-slate-400 border border-slate-800";
+            document.getElementById('vsub-manage').className = sub === 'manage'
+                ? "px-4 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white"
+                : "px-4 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-slate-400 border border-slate-800";
+            if (sub === 'manage') renderVocabList();
+        }
+
+        function maybeDiscoverVocab() {
+            const banner = document.getElementById('vocab-new-banner');
+            banner.classList.add('hidden');
+            if (!document.getElementById('vocab-discover-toggle').checked) return null;
+
+            const unseen = DISCOVERABLE_VOCAB.filter(d => !vocab.some(w => normalizeSk(w.sk) === normalizeSk(d.sk)));
+            if (unseen.length > 0 && Math.random() < 0.25) {
+                const picked = unseen[Math.floor(Math.random() * unseen.length)];
+                vocab.push(picked);
+                persistState();
+                banner.innerText = `✨ Nuova parola scoperta e inserita: "${picked.it}" → "${picked.sk}"`;
+                banner.classList.remove('hidden');
+                return picked;
+            }
+            return null;
+        }
+
+        function startVocabSession() {
+            vQueue = shuffleArray(vocab);
+            vIdx = 0; vOk = 0; vKo = 0;
+            updateVocabStats();
+            loadNextVocabCard();
+        }
+
+        function loadNextVocabCard() {
+            document.getElementById('vocab-new-banner').classList.add('hidden');
+            const discovered = maybeDiscoverVocab();
+            if (discovered) {
+                vCurrent = discovered;
+            } else {
+                if (vIdx >= vQueue.length) {
+                    vQueue = shuffleArray(vocab);
+                    vIdx = 0;
+                }
+                vCurrent = vQueue[vIdx++];
+            }
+
+            document.getElementById('v-curr').innerText = Math.min(vIdx, vocab.length);
+            document.getElementById('v-tot').innerText = vocab.length;
+            document.getElementById('v-prompt').innerText = vCurrent.it;
+            document.getElementById('v-input').value = "";
+            document.getElementById('v-input').disabled = false;
+            document.getElementById('v-feedback').classList.add('hidden');
+            document.getElementById('v-input').focus();
+        }
+
+        function checkVocabAnswer(e) {
+            e.preventDefault();
+            const ans = normalizeSk(document.getElementById('v-input').value);
+            const expected = normalizeSk(vCurrent.sk);
+            const fb = document.getElementById('v-feedback');
+            document.getElementById('v-input').disabled = true;
+
+            if (ans === expected) {
+                vOk++;
+                fb.innerText = "Corretto! 🎯";
+                fb.className = "p-4 rounded-2xl text-sm font-medium bg-emerald-500/15 border border-emerald-500/30 text-emerald-300";
+            } else {
+                vKo++;
+                fb.innerText = `Sbagliato. Risposta corretta: "${vCurrent.sk}"`;
+                fb.className = "p-4 rounded-2xl text-sm font-medium bg-rose-500/15 border border-rose-500/30 text-rose-300";
+            }
+            fb.classList.remove('hidden');
+            updateVocabStats();
+            setTimeout(loadNextVocabCard, 1600);
+        }
+
+        function updateVocabStats() {
+            document.getElementById('v-ok').innerText = vOk;
+            document.getElementById('v-ko').innerText = vKo;
+        }
+
+        function addVocabWord(e) {
+    e.preventDefault();
+    const it = document.getElementById('new-v-it').value.trim();
+    const sk = document.getElementById('new-v-sk').value.trim();
+    if (!it || !sk) return;
+
+    // 🔍 Controllo duplicati sullo slovacco (chiave univoca)
+    const skExists = vocab.some(w => normalizeSk(w.sk) === normalizeSk(sk));
+    if (skExists) {
+        alert(`⚠️ La parola slovacca "${sk}" è già presente nel vocabolario!`);
+        return;
+    }
+
+    // 🔍 (Opzionale) Controllo anche sull'italiano
+    const itExists = vocab.some(w => normalizeSk(w.it) === normalizeSk(it));
+    if (itExists) {
+        if (!confirm(`La traduzione "${it}" esiste già con un'altra parola slovacca. Vuoi aggiungerla comunque?`)) {
+            return;
+        }
+    }
+
+    vocab.push({ sk, it, pos: "noun", gender: "m_inan" });
+    persistState();
+    document.getElementById('new-v-it').value = "";
+    document.getElementById('new-v-sk').value = "";
+    renderVocabList();
+}
+
+        function deleteVocabWord(index) {
+            vocab.splice(index, 1);
+            persistState();
+            renderVocabList();
+        }
+
+        // =========================================================
+        // IMPORTAZIONE DA FOTO (OCR locale con Tesseract.js)
+        // =========================================================
+        const SK_DIACRITICS = /[áäčďéíĺľňóôŕšťúýž]/i;
+        let ocrRows = [];
+        let ocrWorkerPromise = null;
+
+        function escapeHtml(s) {
+            return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+        }
+
+        function setOcrStatus(text, pct) {
+            const box = document.getElementById('ocr-status');
+            if (text === null) { box.classList.add('hidden'); return; }
+            box.classList.remove('hidden');
+            document.getElementById('ocr-status-text').innerText = text;
+            if (typeof pct === 'number') document.getElementById('ocr-bar').style.width = Math.round(pct * 100) + '%';
+        }
+
+        function getOcrWorker() {
+            if (!ocrWorkerPromise) {
+                if (typeof Tesseract === 'undefined') {
+                    return Promise.reject(new Error("Libreria OCR non caricata. Serve una connessione la prima volta."));
+                }
+                ocrWorkerPromise = Tesseract.createWorker('slk+ita', 1, {
+                    logger: m => {
+                        if (m.status === 'recognizing text') setOcrStatus(`Lettura del testo… ${Math.round(m.progress * 100)}%`, m.progress);
+                        else if (m.status && m.status.includes('loading')) setOcrStatus(`Preparazione OCR (solo la prima volta): ${m.status}`, m.progress || 0);
+                    }
+                }).catch(err => { ocrWorkerPromise = null; throw err; });
+            }
+            return ocrWorkerPromise;
+        }
+
+        // Ridimensiona e migliora contrasto/leggibilità prima dell'OCR
+        async function prepareImage(file) {
+            let bmp;
+            try { bmp = await createImageBitmap(file); }
+            catch (e) {
+                bmp = await new Promise((res, rej) => {
+                    const img = new Image();
+                    img.onload = () => res(img);
+                    img.onerror = rej;
+                    img.src = URL.createObjectURL(file);
+                });
+            }
+            const w0 = bmp.width, h0 = bmp.height;
+            const scale = Math.min(1, 2200 / Math.max(w0, h0));
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.round(w0 * scale);
+            canvas.height = Math.round(h0 * scale);
+            const ctx = canvas.getContext('2d', { willReadFrequently: true });
+            ctx.drawImage(bmp, 0, 0, canvas.width, canvas.height);
+
+            const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            const d = img.data;
+            const hist = new Uint32Array(256);
+            for (let i = 0; i < d.length; i += 4) {
+                const g = Math.round(0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]);
+                d[i] = d[i + 1] = d[i + 2] = g;
+                hist[g]++;
+            }
+            const total = canvas.width * canvas.height;
+            let acc = 0, lo = 0, hi = 255;
+            for (let i = 0; i < 256; i++) { acc += hist[i]; if (acc > total * 0.01) { lo = i; break; } }
+            acc = 0;
+            for (let i = 255; i >= 0; i--) { acc += hist[i]; if (acc > total * 0.01) { hi = i; break; } }
+            const range = Math.max(1, hi - lo);
+            for (let i = 0; i < d.length; i += 4) {
+                const v = Math.max(0, Math.min(255, ((d[i] - lo) * 255) / range));
+                d[i] = d[i + 1] = d[i + 2] = v;
+            }
+            ctx.putImageData(img, 0, 0);
+            return canvas;
+        }
+
+        function cleanSide(s) {
+            return s
+                .replace(/^[^\p{L}]+/u, "")
+                .replace(/[^\p{L}.!?)'’]+$/u, "")
+                .replace(/\s+/g, " ")
+                .trim();
+        }
+
+        function skScore(word) {
+            const w = normalizeSk(word);
+            let s = 0;
+            if (SK_DIACRITICS.test(w)) s += 2;
+            if (vocab.some(v => normalizeSk(v.sk) === w)) s += 3;
+            return s;
+        }
+        function itScore(word) {
+            const w = normalizeSk(word);
+            return vocab.some(v => normalizeSk(v.it) === w) ? 3 : 0;
+        }
+
+        function parseOcrText(text) {
+            const order = document.getElementById('ocr-order').value;
+            const sep = /\s*(?:=>|->|→|=|~|–|—|:|\||\t)\s*|\s-\s|\s{2,}/;
+            const found = [];
+
+            text.split(/\r?\n/).forEach(raw => {
+                let line = raw.replace(/^\s*(?:\d+[.)]|[•·*▪●○■□-])\s+/, "").trim();
+                if (line.length < 3) return;
+                const m = sep.exec(line);
+                if (!m) return;
+                const left = cleanSide(line.slice(0, m.index));
+                const right = cleanSide(line.slice(m.index + m[0].length));
+                if (!left || !right || left.length > 60 || right.length > 60) return;
+
+                let sk, it;
+                if (order === 'sk-it') { sk = left; it = right; }
+                else if (order === 'it-sk') { sk = right; it = left; }
+                else {
+                    const l = skScore(left) - itScore(left);
+                    const r = skScore(right) - itScore(right);
+                    if (r > l) { sk = right; it = left; } else { sk = left; it = right; }
+                }
+                found.push({ sk, it });
+            });
+            return found;
+        }
+
+        function isDuplicateSk(sk) {
+            const n = normalizeSk(sk);
+            return vocab.some(w => normalizeSk(w.sk) === n);
+        }
+
+        async function processOcrFiles(files) {
+            const imgs = Array.from(files).filter(f => f.type.startsWith('image/'));
+            if (!imgs.length) return;
+            try {
+                setOcrStatus("Preparazione immagine…", 0.02);
+                const worker = await getOcrWorker();
+                for (let i = 0; i < imgs.length; i++) {
+                    setOcrStatus(`Immagine ${i + 1}/${imgs.length}: elaborazione…`, 0.05);
+                    const canvas = await prepareImage(imgs[i]);
+                    const { data } = await worker.recognize(canvas);
+                    parseOcrText(data.text).forEach(p => {
+                        const dup = isDuplicateSk(p.sk) || ocrRows.some(r => normalizeSk(r.sk) === normalizeSk(p.sk));
+                        ocrRows.push({ sk: p.sk, it: p.it, dup, checked: !dup });
+                    });
+                }
+                if (ocrRows.length) {
+                    setOcrStatus(`Trovate ${ocrRows.length} coppie. Controllale qui sotto.`, 1);
+                } else {
+                    setOcrStatus("Nessuna coppia riconosciuta. Prova con una foto più nitida, più vicina e ben illuminata, oppure cambia l'ordine delle lingue.", 1);
+                }
+                renderOcrRows();
+            } catch (err) {
+                console.error(err);
+                setOcrStatus("Errore OCR: " + (err.message || err), 0);
+            }
+        }
+
+        function renderOcrRows() {
+            const box = document.getElementById('ocr-rows');
+            document.getElementById('ocr-results').classList.toggle('hidden', ocrRows.length === 0);
+            box.innerHTML = ocrRows.map((r, i) => `
+                <div class="p-2.5 flex items-center gap-2">
+                    <input type="checkbox" ${r.checked ? "checked" : ""} onchange="ocrRows[${i}].checked=this.checked" class="accent-emerald-500 shrink-0">
+                    <div class="flex-1 grid grid-cols-2 gap-1.5 min-w-0">
+                        <input type="text" value="${escapeHtml(r.sk)}" oninput="ocrEdit(${i},'sk',this.value)" class="min-w-0 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-indigo-300" aria-label="Slovacco">
+                        <input type="text" value="${escapeHtml(r.it)}" oninput="ocrEdit(${i},'it',this.value)" class="min-w-0 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white" aria-label="Italiano">
+                    </div>
+                    <button type="button" onclick="ocrSwap(${i})" title="Inverti slovacco/italiano" class="text-slate-400 hover:text-white text-sm px-1.5">⇄</button>
+                    <button type="button" onclick="ocrRemove(${i})" title="Rimuovi" class="text-slate-500 hover:text-rose-400 text-xs px-1.5">✕</button>
+                    ${r.dup ? '<span class="text-[10px] text-amber-400 shrink-0">già presente</span>' : ''}
+                </div>
+            `).join('');
+        }
+
+        function ocrEdit(i, field, value) {
+            ocrRows[i][field] = value;
+        }
+        function ocrSwap(i) {
+            const r = ocrRows[i];
+            [r.sk, r.it] = [r.it, r.sk];
+            r.dup = isDuplicateSk(r.sk);
+            r.checked = !r.dup;
+            renderOcrRows();
+        }
+        function ocrRemove(i) {
+            ocrRows.splice(i, 1);
+            renderOcrRows();
+        }
+        function clearOcrResults() {
+            ocrRows = [];
+            renderOcrRows();
+            setOcrStatus(null);
+            ['ocr-camera', 'ocr-file'].forEach(id => document.getElementById(id).value = "");
+        }
+
+        function addOcrSelected() {
+            let added = 0, skipped = 0;
+            ocrRows.forEach(r => {
+                const sk = (r.sk || "").trim(), it = (r.it || "").trim();
+                if (!r.checked || !sk || !it) return;
+                if (isDuplicateSk(sk)) { skipped++; return; }
+                vocab.push({ sk, it, pos: "other" });
+                added++;
+            });
+            persistState();
+            renderVocabList();
+            ocrRows = [];
+            renderOcrRows();
+            setOcrStatus(`✅ Aggiunte ${added} parole al vocabolario${skipped ? ` (${skipped} già presenti, saltate)` : ""}.`, 1);
+            ['ocr-camera', 'ocr-file'].forEach(id => document.getElementById(id).value = "");
+        }
+
+        (function initOcrImport() {
+            const drop = document.getElementById('ocr-drop');
+            document.getElementById('ocr-camera').addEventListener('change', e => processOcrFiles(e.target.files));
+            document.getElementById('ocr-file').addEventListener('change', e => processOcrFiles(e.target.files));
+
+            ['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => {
+                e.preventDefault();
+                drop.classList.add('border-indigo-500', 'bg-indigo-500/5');
+            }));
+            ['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => {
+                e.preventDefault();
+                drop.classList.remove('border-indigo-500', 'bg-indigo-500/5');
+            }));
+            drop.addEventListener('drop', e => processOcrFiles(e.dataTransfer.files));
+
+            // Incolla un'immagine dagli appunti (solo se la scheda "Parole" è aperta)
+            document.addEventListener('paste', e => {
+                if (document.getElementById('vocab-manage-box').classList.contains('hidden')) return;
+                if (document.getElementById('page-vocab').classList.contains('hidden')) return;
+                const files = Array.from(e.clipboardData?.files || []).filter(f => f.type.startsWith('image/'));
+                if (files.length) { e.preventDefault(); processOcrFiles(files); }
+            });
+        })();
+
+        function renderVocabList() {
+            const box = document.getElementById('vocab-list');
+            box.innerHTML = vocab.map((w, i) => `
+                <div class="p-3.5 px-5 flex justify-between items-center text-sm">
+                    <div>
+                        <span class="font-semibold text-white">${w.it}</span>
+                        <span class="text-slate-500 mx-2">→</span>
+                        <span class="text-indigo-300 font-medium">${w.sk}</span>
+                    </div>
+                    <button onclick="deleteVocabWord(${i})" class="text-slate-500 hover:text-rose-400 text-xs px-2 py-1">Elimina</button>
+                </div>
+            `).join('');
+        }
+
+        // =========================================================
+        // PAGINA 2: CONIUGAZIONE VERBI
+        // =========================================================
+        const PRONOUN_LABELS = {
+            ja: "ja (io)",
+            ty: "ty (tu)",
+            on: "on / ona (lui / lei)",
+            my: "my (noi)",
+            vy: "vy (voi)",
+            oni: "oni (loro)"
+        };
+        let vbOk = 0, vbKo = 0, currentVerbItem = null, currentPronounKey = null;
+
+        function setVerbSubTab(sub) {
+            document.getElementById('verb-study-box').classList.toggle('hidden', sub !== 'study');
+            document.getElementById('verb-manage-box').classList.toggle('hidden', sub !== 'manage');
+            document.getElementById('versub-study').className = sub === 'study'
+                ? "px-4 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white"
+                : "px-4 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-slate-400 border border-slate-800";
+            document.getElementById('versub-manage').className = sub === 'manage'
+                ? "px-4 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white"
+                : "px-4 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-slate-400 border border-slate-800";
+            if (sub === 'manage') renderVerbList();
+        }
+
+        function nextVerbQuestion() {
+            document.getElementById('verb-new-banner').classList.add('hidden');
+            let chosenVerb = null;
+
+            if (document.getElementById('verb-discover-toggle').checked) {
+                const unseenVerbs = DISCOVERABLE_VERBS.filter(dv => !verbs.some(v => normalizeSk(v.inf) === normalizeSk(dv.inf)));
+                if (unseenVerbs.length > 0 && Math.random() < 0.28) {
+                    chosenVerb = unseenVerbs[Math.floor(Math.random() * unseenVerbs.length)];
+                    verbs.push(chosenVerb);
+                    persistState();
+                    const banner = document.getElementById('verb-new-banner');
+                    banner.innerText = `✨ Nuovo verbo aggiunto alle flashcard: "${chosenVerb.inf}" (${chosenVerb.it})`;
+                    banner.classList.remove('hidden');
+                }
+            }
+
+            if (!chosenVerb) {
+                chosenVerb = verbs[Math.floor(Math.random() * verbs.length)];
+            }
+
+            const keys = Object.keys(PRONOUN_LABELS);
+            currentVerbItem = chosenVerb;
+            currentPronounKey = keys[Math.floor(Math.random() * keys.length)];
+
+            document.getElementById('vb-infinitive').innerText = currentVerbItem.inf;
+            document.getElementById('vb-meaning').innerText = currentVerbItem.it;
+            document.getElementById('vb-pronoun').innerText = PRONOUN_LABELS[currentPronounKey];
+            document.getElementById('vb-input').value = "";
+            document.getElementById('vb-input').disabled = false;
+            document.getElementById('vb-feedback').classList.add('hidden');
+            document.getElementById('vb-input').focus();
+        }
+
+        function checkVerbAnswer(e) {
+            e.preventDefault();
+            const ans = normalizeSk(document.getElementById('vb-input').value);
+            const expected = normalizeSk(currentVerbItem.forms[currentPronounKey]);
+            const fb = document.getElementById('vb-feedback');
+            document.getElementById('vb-input').disabled = true;
+
+            if (ans === expected) {
+                vbOk++;
+                fb.innerText = `Esatto! "${currentPronounKey} ${currentVerbItem.forms[currentPronounKey]}" 🎯`;
+                fb.className = "p-4 rounded-2xl text-sm font-medium bg-emerald-500/15 border border-emerald-500/30 text-emerald-300";
+            } else {
+                vbKo++;
+                fb.innerText = `Sbagliato. La forma corretta era: "${currentVerbItem.forms[currentPronounKey]}"`;
+                fb.className = "p-4 rounded-2xl text-sm font-medium bg-rose-500/15 border border-rose-500/30 text-rose-300";
+            }
+            fb.classList.remove('hidden');
+            document.getElementById('vb-ok').innerText = vbOk;
+            document.getElementById('vb-ko').innerText = vbKo;
+            setTimeout(nextVerbQuestion, 1700);
+        }
+
+        function addCustomVerb(e) {
+            e.preventDefault();
+            const item = {
+                inf: document.getElementById('nv-inf').value.trim(),
+                it: document.getElementById('nv-it').value.trim(),
+                forms: {
+                    ja: document.getElementById('nv-ja').value.trim(),
+                    ty: document.getElementById('nv-ty').value.trim(),
+                    on: document.getElementById('nv-on').value.trim(),
+                    my: document.getElementById('nv-my').value.trim(),
+                    vy: document.getElementById('nv-vy').value.trim(),
+                    oni: document.getElementById('nv-oni').value.trim()
+                }
+            };
+            verbs.push(item);
+            persistState();
+            e.target.reset();
+            renderVerbList();
+        }
+
+        function renderVerbList() {
+            const box = document.getElementById('verb-list');
+            box.innerHTML = verbs.map(v => `
+                <div class="p-4 text-xs sm:text-sm space-y-1">
+                    <div class="flex justify-between">
+                        <strong class="text-white">${v.inf}</strong>
+                        <span class="text-slate-400">${v.it}</span>
+                    </div>
+                    <p class="text-slate-300 text-xs">
+                        ja: <span class="text-indigo-300">${v.forms.ja}</span> •
+                        ty: <span class="text-indigo-300">${v.forms.ty}</span> •
+                        on: <span class="text-indigo-300">${v.forms.on}</span> •
+                        my: <span class="text-indigo-300">${v.forms.my}</span> •
+                        vy: <span class="text-indigo-300">${v.forms.vy}</span> •
+                        oni: <span class="text-indigo-300">${v.forms.oni}</span>
+                    </p>
+                </div>
+            `).join('');
+        }
+
+        // =========================================================
+        // PAGINA 3: GENERATORE FRASI PER CASO GRAMMATICALE
+        // =========================================================
+        let sOk = 0, sKo = 0, currentSentenceTask = null;
+
+        const CASE_NAMES = {
+            nominativ: "Nominatív",
+            genitiv: "Genitív",
+            dativ: "Datív",
+            akuzativ: "Akuzatív",
+            lokal: "Lokál",
+            instrumental: "Inštrumentál"
+        };
+
+        // Modelli di frasi costruiti dinamicamente sulle parole e verbi dell'utente
+        const SENTENCE_TEMPLATES = [
+            {
+                caseKey: "nominativ",
+                build: (pool) => {
+                    const subj = pool.subjects[Math.floor(Math.random() * pool.subjects.length)];
+                    const adj = pool.adjs[Math.floor(Math.random() * pool.adjs.length)];
+                    const verb = pool.verbsByPronoun.on;
+                    return {
+                        it: `${adj.it.charAt(0).toUpperCase() + adj.it.slice(1)} ${subj.it} ${verb.it}.`,
+                        sk: `${adj.sk} ${subj.sk} ${verb.sk}`,
+                        hint: "Soggetto e aggettivo al Nominativo singolare"
+                    };
+                }
+            },
+            {
+                caseKey: "akuzativ",
+                build: (pool) => {
+                    const verbObj = pool.accVerbs[Math.floor(Math.random() * pool.accVerbs.length)];
+                    const obj = pool.accObjects[Math.floor(Math.random() * pool.accObjects.length)];
+                    return {
+                        it: `Io ${verbObj.it.ja} ${obj.it}.`,
+                        sk: `ja ${verbObj.forms.ja} ${obj.acc}`,
+                        hint: "Oggetto diretto all'Accusativo"
+                    };
+                }
+            },
+            {
+                caseKey: "genitiv",
+                build: (pool) => {
+                    const item = pool.genObjects[Math.floor(Math.random() * pool.genObjects.length)];
+                    return {
+                        it: `Non ho ${item.it} (senza ${item.it}).`,
+                        sk: `nemám ${item.gen}`,
+                        hint: "Genitivo dopo negazione / assenza"
+                    };
+                }
+            },
+            {
+                caseKey: "dativ",
+                build: (pool) => {
+                    const person = pool.datPeople[Math.floor(Math.random() * pool.datPeople.length)];
+                    return {
+                        it: `Scrivo a ${person.it}.`,
+                        sk: `píšem ${person.dat}`,
+                        hint: "Complemento di termine al Dativo"
+                    };
+                }
+            },
+            {
+                caseKey: "lokal",
+                build: (pool) => {
+                    const place = pool.locPlaces[Math.floor(Math.random() * pool.locPlaces.length)];
+                    return {
+                        it: `Vivo in/a ${place.it}.`,
+                        sk: `bývam v ${place.loc}`,
+                        hint: "Stato in luogo con 'v' + Locativo"
+                    };
+                }
+            },
+            {
+                caseKey: "instrumental",
+                build: (pool) => {
+                    const withItem = pool.instItems[Math.floor(Math.random() * pool.instItems.length)];
+                    return {
+                        it: `Bevo con ${withItem.it}.`,
+                        sk: `pijem s ${withItem.inst}`,
+                        hint: "Compagnia/mezzo con 's' + Strumentale"
+                    };
+                }
+            }
+        ];
+
+        function buildSentenceWordPool() {
+            const subjects = vocab.filter(w => ["muž", "žena", "pes", "mačka", "priateľ", "mama", "otec", "medveď", "králik", "lev"].includes(w.sk));
+            const adjs = vocab.filter(w => w.pos === "adj" && !w.sk.includes("á") && w.sk.endsWith("ý"));
+
+            const accObjects = vocab.filter(w => w.acc && ["kniha", "voda", "káva", "list", "jablko", "banán", "pes", "mačka", "chlieb"].includes(w.sk));
+            const genObjects = vocab.filter(w => w.gen && ["voda", "káva", "mlieko", "kniha", "chlieb"].includes(w.sk));
+            const datPeople = vocab.filter(w => w.dat && ["mama", "otec", "priateľ", "kamarát", "žena", "muž"].includes(w.sk));
+            const locPlaces = vocab.filter(w => w.loc && ["dom", "mesto", "Slovensko", "univerzita", "ulica", "internát"].includes(w.sk));
+            const instItems = vocab.filter(w => w.inst && ["voda", "mlieko", "priateľ", "kamarát", "pes"].includes(w.sk));
+
+            const findVerb = (inf) => verbs.find(v => v.inf === inf) || verbs[0];
+            const citat = findVerb("čítať");
+            const pisat = findVerb("písať");
+            const pit = findVerb("piť");
+            const hovorit = findVerb("hovoriť");
+
+            return {
+                subjects: subjects.length ? subjects : [{ sk: "muž", it: "uomo" }],
+                adjs: adjs.length ? adjs : [{ sk: "dobrý", it: "buono" }],
+                accVerbs: [
+                    { it: { ja: "leggo" }, forms: { ja: citat.forms.ja } },
+                    { it: { ja: "scrivo" }, forms: { ja: pisat.forms.ja } },
+                    { it: { ja: "bevo" }, forms: { ja: pit.forms.ja } }
+                ],
+                accObjects: accObjects.length ? accObjects : [{ sk: "kniha", it: "libro", acc: "knihu" }],
+                genObjects: genObjects.length ? genObjects : [{ sk: "voda", it: "acqua", gen: "vody" }],
+                datPeople: datPeople.length ? datPeople : [{ sk: "mama", it: "madre", dat: "mame" }],
+                locPlaces: locPlaces.length ? locPlaces : [{ sk: "mesto", it: "città", loc: "meste" }],
+                instItems: instItems.length ? instItems : [{ sk: "voda", it: "acqua", inst: "vodou" }],
+                verbsByPronoun: {
+                    on: { sk: hovorit.forms.on, it: "parla" }
+                }
+            };
+        }
+
+        function maybeInjectNoveltyInSentence() {
+            const box = document.getElementById('sentence-discovered-box');
+            box.classList.add('hidden');
+            box.innerHTML = "";
+            if (!document.getElementById('sentence-discover-toggle').checked || Math.random() >= 0.3) return;
+
+            const notes = [];
+            const unseenV = DISCOVERABLE_VOCAB.filter(d => !vocab.some(w => normalizeSk(w.sk) === normalizeSk(d.sk)));
+            const unseenVb = DISCOVERABLE_VERBS.filter(d => !verbs.some(v => normalizeSk(v.inf) === normalizeSk(d.inf)));
+
+            if (unseenV.length > 0 && Math.random() < 0.6) {
+                const nv = unseenV[Math.floor(Math.random() * unseenV.length)];
+                vocab.push(nv);
+                notes.push(`✨ Nuova parola aggiunta alle Flashcard: <strong>${nv.it}</strong> → <strong>${nv.sk}</strong>`);
+            }
+            if (unseenVb.length > 0 && Math.random() < 0.6) {
+                const nvb = unseenVb[Math.floor(Math.random() * unseenVb.length)];
+                verbs.push(nvb);
+                notes.push(`✨ Nuovo verbo aggiunto alle Flashcard Verbi: <strong>${nvb.inf}</strong> (${nvb.it})`);
+            }
+
+            if (notes.length > 0) {
+                persistState();
+                box.innerHTML = notes.join("<br>");
+                box.classList.remove('hidden');
+            }
+        }
+
+        function generateSentenceExercise() {
+            maybeInjectNoveltyInSentence();
+            const selectedCase = document.getElementById('case-select').value;
+            const candidates = selectedCase === "random"
+                ? SENTENCE_TEMPLATES
+                : SENTENCE_TEMPLATES.filter(t => t.caseKey === selectedCase);
+
+            const tpl = candidates[Math.floor(Math.random() * candidates.length)];
+            const pool = buildSentenceWordPool();
+            currentSentenceTask = tpl.build(pool);
+            currentSentenceTask.caseKey = tpl.caseKey;
+
+            document.getElementById('s-case-badge').innerText = `Caso: ${CASE_NAMES[tpl.caseKey]}`;
+            document.getElementById('s-prompt-it').innerText = currentSentenceTask.it;
+            document.getElementById('s-hint').innerText = currentSentenceTask.hint;
+            document.getElementById('s-input').value = "";
+            document.getElementById('s-input').disabled = false;
+            document.getElementById('s-feedback').classList.add('hidden');
+            document.getElementById('s-input').focus();
+        }
+
+        function checkSentenceAnswer(e) {
+            e.preventDefault();
+            const ans = normalizeSk(document.getElementById('s-input').value);
+            const expected = normalizeSk(currentSentenceTask.sk);
+            const fb = document.getElementById('s-feedback');
+            document.getElementById('s-input').disabled = true;
+
+            if (ans === expected) {
+                sOk++;
+                fb.innerText = "Perfetto! Frase corretta 🎯";
+                fb.className = "p-4 rounded-2xl text-sm font-medium bg-emerald-500/15 border border-emerald-500/30 text-emerald-300";
+            } else {
+                sKo++;
+                fb.innerText = `Non proprio. Frase attesa: "${currentSentenceTask.sk}"`;
+                fb.className = "p-4 rounded-2xl text-sm font-medium bg-rose-500/15 border border-rose-500/30 text-rose-300";
+            }
+            fb.classList.remove('hidden');
+            document.getElementById('s-ok').innerText = sOk;
+            document.getElementById('s-ko').innerText = sKo;
+        }
+
+        // Avvio iniziale
+        persistState();
+        startVocabSession();
+        nextVerbQuestion();
+        generateSentenceExercise();
+    </script>
+</body>
+</html>
