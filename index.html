@@ -21,13 +21,42 @@
 
     <!-- HEADER & 3-PAGE NAVIGATION -->
     <header class="w-full max-w-3xl space-y-4 pb-4 border-b border-slate-800/80">
-        <div class="flex flex-wrap justify-between items-center gap-2">
+        <div class="flex flex-wrap justify-between items-center gap-3">
             <div>
                 <h1 class="text-lg sm:text-xl font-bold bg-gradient-to-r from-indigo-400 via-sky-400 to-emerald-400 bg-clip-text text-transparent">
                     🇸🇰 Slovenčina Studio 🇮🇹
                 </h1>
                 <p class="text-xs text-slate-400">Flashcard • Coniugazione Verbi • Frasi per Caso</p>
             </div>
+
+            <div class="flex items-center gap-2">
+                <div id="auth-signed-out">
+                    <button type="button" onclick="window.slovakSync?.signInWithGoogle()"
+                        class="text-xs font-semibold px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white border border-slate-700 transition flex items-center gap-2">
+                        <span>☁️</span>
+                        <span>Accedi con Google</span>
+                    </button>
+                </div>
+                <div id="auth-signed-in" class="hidden flex items-center gap-2 bg-slate-900 border border-slate-800 rounded-xl px-3 py-1.5 text-xs">
+                    <span class="text-emerald-400 font-semibold" id="auth-user-label">Account</span>
+                    <button type="button" onclick="window.slovakSync?.logOut()" class="text-slate-400 hover:text-white underline ml-1">
+                        Esci
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div id="cloud-seed-banner" class="hidden bg-indigo-950/60 border border-indigo-500/40 rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2.5 text-xs">
+            <span class="text-indigo-200">
+                Primo accesso cloud: carica le tue parole locali (<strong id="cloud-seed-count">0</strong>) per sincronizzarle tra PC e telefono.
+            </span>
+            <button type="button" id="btn-cloud-seed" onclick="window.slovakSync?.initializeCloudFromLocal()"
+                class="bg-indigo-600 hover:bg-indigo-500 text-white font-semibold px-3.5 py-1.5 rounded-xl transition shrink-0">
+                Carica nel cloud
+            </button>
+        </div>
+
+        <div id="sync-message" class="hidden text-xs border px-3.5 py-2 rounded-xl"></div>
 
         <nav class="grid grid-cols-3 gap-2">
             <button onclick="switchPage('vocab')" id="nav-vocab" class="py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold transition tab-active">
@@ -143,6 +172,50 @@
                     </div>
                 </div>
 
+                <!-- IMPORTA DA TESTO FLUIDO -->
+                <div class="bg-slate-900 border border-slate-800 p-5 rounded-3xl space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h3 class="text-sm font-bold text-white">📝 Importa parole da testo fluido</h3>
+                        <select id="bulk-order" class="bg-slate-950 border border-slate-700 text-white text-xs rounded-xl px-2 py-1.5">
+                            <option value="auto">Ordine: automatico</option>
+                            <option value="sk-it">Slovacco = Italiano</option>
+                            <option value="it-sk">Italiano = Slovacco</option>
+                        </select>
+                    </div>
+
+                    <textarea id="bulk-text-input" rows="5"
+                        placeholder="Incolla o scrivi qui il testo con le parole...&#10;Esempi:&#10;dom = casa&#10;pes - cane; mačka: gatta; káva → caffè&#10;chlieb = pane, mlieko = latte"
+                        class="w-full bg-slate-950 border border-slate-700 rounded-2xl px-4 py-3 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 resize-y"></textarea>
+
+                    <p class="text-[11px] text-slate-500">
+                        Puoi andare a capo o separare più coppie con <em>;</em> oppure <em>,</em>. Separatori tra lingue: <em>=</em>, <em>-</em>, <em>:</em>, <em>→</em>, <em>|</em>, tab o doppio spazio.
+                    </p>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <button type="button" onclick="importBulkText()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold py-2.5 rounded-xl transition">
+                            + Estrai e aggiungi tutte
+                        </button>
+                        <button type="button" onclick="previewBulkText()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-semibold py-2.5 rounded-xl transition">
+                            Anteprima prima di aggiungere
+                        </button>
+                    </div>
+
+                    <div id="bulk-status" class="hidden text-xs bg-sky-950/60 border border-sky-500/40 text-sky-300 px-4 py-2.5 rounded-2xl"></div>
+
+                    <div id="bulk-results" class="hidden space-y-3">
+                        <p class="text-xs text-slate-300">Controlla o modifica le coppie estratte, poi aggiungile:</p>
+                        <div id="bulk-rows" class="bg-slate-950 border border-slate-800 rounded-2xl max-h-72 overflow-y-auto divide-y divide-slate-800/80"></div>
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <button type="button" onclick="addBulkSelected()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold py-2.5 rounded-xl transition">
+                                + Aggiungi selezionate
+                            </button>
+                            <button type="button" onclick="clearBulkResults()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-semibold py-2.5 rounded-xl transition">
+                                Annulla
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
                 <form onsubmit="addVocabWord(event)" class="bg-slate-900 border border-slate-800 p-5 rounded-3xl grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <input type="text" id="new-v-it" placeholder="Italiano (es. pane)" required class="bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white">
                     <input type="text" id="new-v-sk" placeholder="Slovacco (es. chlieb)" required class="bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white">
@@ -150,7 +223,33 @@
                         + Aggiungi al Vocabolario
                     </button>
                 </form>
-                <div id="vocab-list" class="bg-slate-900 border border-slate-800 rounded-3xl max-h-80 overflow-y-auto divide-y divide-slate-800/80"></div>
+
+                <!-- BARRA LISTA PAROLE + ELIMINA TUTTE -->
+                <div class="space-y-2.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2 px-1">
+                        <span class="text-xs font-semibold text-slate-400">
+                            Elenco parole (<span id="vocab-list-count" class="text-white">0</span>)
+                        </span>
+                        <button type="button" id="btn-delete-all-vocab" onclick="askDeleteAllVocab()"
+                            class="text-xs font-semibold px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 transition disabled:opacity-40 disabled:cursor-not-allowed">
+                            🗑️ Elimina tutte le parole
+                        </button>
+                    </div>
+
+                    <div id="delete-all-confirm" class="hidden bg-rose-950/60 border border-rose-500/40 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+                        <span class="text-rose-200 font-medium">Vuoi davvero eliminare tutte le <strong id="delete-all-count">0</strong> parole?</span>
+                        <div class="flex gap-2">
+                            <button type="button" onclick="confirmDeleteAllVocab()" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-semibold transition">
+                                Conferma
+                            </button>
+                            <button type="button" onclick="cancelDeleteAllVocab()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold transition">
+                                Annulla
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="vocab-list" class="bg-slate-900 border border-slate-800 rounded-3xl max-h-80 overflow-y-auto divide-y divide-slate-800/80"></div>
+                </div>
             </div>
         </section>
 
@@ -635,6 +734,7 @@
                 ? "px-4 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white"
                 : "px-4 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-slate-400 border border-slate-800";
             if (sub === 'manage') renderVocabList();
+            if (sub === 'study' && !vCurrent && vocab.length > 0) startVocabSession();
         }
 
         function maybeDiscoverVocab() {
@@ -647,6 +747,7 @@
                 const picked = unseen[Math.floor(Math.random() * unseen.length)];
                 vocab.push(picked);
                 persistState();
+                window.slovakSync?.upsertVocabMany([picked]);
                 banner.innerText = `✨ Nuova parola scoperta e inserita: "${picked.it}" → "${picked.sk}"`;
                 banner.classList.remove('hidden');
                 return picked;
@@ -663,6 +764,18 @@
 
         function loadNextVocabCard() {
             document.getElementById('vocab-new-banner').classList.add('hidden');
+            if (vocab.length === 0) {
+                vCurrent = null;
+                document.getElementById('v-curr').innerText = 0;
+                document.getElementById('v-tot').innerText = 0;
+                document.getElementById('v-prompt').innerText = "Nessuna parola nel mazzo";
+                document.getElementById('v-input').value = "";
+                document.getElementById('v-input').disabled = true;
+                document.getElementById('v-feedback').innerText = "Aggiungi nuove parole dalla scheda \"Parole\" per iniziare.";
+                document.getElementById('v-feedback').className = "p-4 rounded-2xl text-sm font-medium bg-slate-800/80 border border-slate-700 text-slate-300";
+                document.getElementById('v-feedback').classList.remove('hidden');
+                return;
+            }
             const discovered = maybeDiscoverVocab();
             if (discovered) {
                 vCurrent = discovered;
@@ -685,6 +798,7 @@
 
         function checkVocabAnswer(e) {
             e.preventDefault();
+            if (!vCurrent) return;
             const ans = normalizeSk(document.getElementById('v-input').value);
             const expected = normalizeSk(vCurrent.sk);
             const fb = document.getElementById('v-feedback');
@@ -730,17 +844,21 @@
         }
     }
 
-    vocab.push({ sk, it, pos: "noun", gender: "m_inan" });
+    const newWord = { sk, it, pos: "noun", gender: "m_inan" };
+    vocab.push(newWord);
     persistState();
+    window.slovakSync?.upsertVocabMany([newWord]);
     document.getElementById('new-v-it').value = "";
     document.getElementById('new-v-sk').value = "";
     renderVocabList();
 }
 
         function deleteVocabWord(index) {
+            const removed = vocab[index];
             vocab.splice(index, 1);
             persistState();
             renderVocabList();
+            if (removed?.sk) window.slovakSync?.deleteVocabOne(removed.sk);
         }
 
         // =========================================================
@@ -839,12 +957,35 @@
             return vocab.some(v => normalizeSk(v.it) === w) ? 3 : 0;
         }
 
-        function parseOcrText(text) {
-            const order = document.getElementById('ocr-order').value;
-            const sep = /\s*(?:=>|->|→|=|~|–|—|:|\||\t)\s*|\s-\s|\s{2,}/;
+        function parseVocabText(text, order = 'auto', allowFluidSplit = false) {
+            const strongSep = /\s*(?:=>|->|→|=|~|–|—|:|\||\t)\s*|\s-\s|\s{2,}/;
+            const sep = allowFluidSplit
+                ? /\s*(?:=>|->|→|=|~|–|—|:|\||\t)\s*|\s-\s|\s{2,}|\s*,\s*/
+                : strongSep;
             const found = [];
 
-            text.split(/\r?\n/).forEach(raw => {
+            const rawSegments = [];
+            String(text || "").split(/\r?\n/).forEach(rawLine => {
+                const line = rawLine.trim();
+                if (!line) return;
+                if (allowFluidSplit) {
+                    // Divide anche elenchi fluidi sulla stessa riga separati da ";" oppure ", " quando ogni blocco contiene un separatore forte
+                    line.split(/\s*;\s*/).forEach(part => {
+                        const trimmed = part.trim();
+                        if (!trimmed) return;
+                        const commaParts = trimmed.split(/\s*,\s*/);
+                        if (commaParts.length > 1 && commaParts.every(cp => strongSep.test(cp))) {
+                            commaParts.forEach(cp => rawSegments.push(cp));
+                        } else {
+                            rawSegments.push(trimmed);
+                        }
+                    });
+                } else {
+                    rawSegments.push(line);
+                }
+            });
+
+            rawSegments.forEach(raw => {
                 let line = raw.replace(/^\s*(?:\d+[.)]|[•·*▪●○■□-])\s+/, "").trim();
                 if (line.length < 3) return;
                 const m = sep.exec(line);
@@ -864,6 +1005,11 @@
                 found.push({ sk, it });
             });
             return found;
+        }
+
+        function parseOcrText(text) {
+            const order = document.getElementById('ocr-order').value;
+            return parseVocabText(text, order, false);
         }
 
         function isDuplicateSk(sk) {
@@ -938,14 +1084,18 @@
 
         function addOcrSelected() {
             let added = 0, skipped = 0;
+            const addedWords = [];
             ocrRows.forEach(r => {
                 const sk = (r.sk || "").trim(), it = (r.it || "").trim();
                 if (!r.checked || !sk || !it) return;
                 if (isDuplicateSk(sk)) { skipped++; return; }
-                vocab.push({ sk, it, pos: "other" });
+                const item = { sk, it, pos: "other" };
+                vocab.push(item);
+                addedWords.push(item);
                 added++;
             });
             persistState();
+            if (addedWords.length) window.slovakSync?.upsertVocabMany(addedWords);
             renderVocabList();
             ocrRows = [];
             renderOcrRows();
@@ -977,14 +1127,194 @@
             });
         })();
 
+        // =========================================================
+        // IMPORTAZIONE DA TESTO FLUIDO
+        // =========================================================
+        let bulkRows = [];
+
+        function setBulkStatus(text, tone = 'info') {
+            const box = document.getElementById('bulk-status');
+            if (text === null) { box.classList.add('hidden'); return; }
+            const styles = {
+                info: 'bg-sky-950/60 border-sky-500/40 text-sky-300',
+                ok: 'bg-emerald-950/60 border-emerald-500/40 text-emerald-300',
+                warn: 'bg-amber-950/60 border-amber-500/40 text-amber-300'
+            };
+            box.className = `text-xs border px-4 py-2.5 rounded-2xl ${styles[tone] || styles.info}`;
+            box.innerText = text;
+            box.classList.remove('hidden');
+        }
+
+        function importBulkText() {
+            const input = document.getElementById('bulk-text-input');
+            const raw = input.value;
+            if (!raw.trim()) {
+                setBulkStatus("Incolla o scrivi prima del testo con le coppie di parole.", 'warn');
+                return;
+            }
+            const order = document.getElementById('bulk-order').value;
+            const parsed = parseVocabText(raw, order, true);
+            if (!parsed.length) {
+                setBulkStatus("Nessuna coppia riconosciuta. Usa un separatore come =, -, :, →, tab o virgola tra le due parole.", 'warn');
+                return;
+            }
+
+            let added = 0, skipped = 0;
+            const addedWords = [];
+            parsed.forEach(p => {
+                if (isDuplicateSk(p.sk)) { skipped++; return; }
+                const item = { sk: p.sk, it: p.it, pos: "other" };
+                vocab.push(item);
+                addedWords.push(item);
+                added++;
+            });
+
+            if (added > 0) {
+                persistState();
+                window.slovakSync?.upsertVocabMany(addedWords);
+                renderVocabList();
+                input.value = "";
+                bulkRows = [];
+                renderBulkRows();
+                if (!vCurrent) startVocabSession();
+            }
+
+            const skippedText = skipped ? ` (${skipped} già presenti, saltate)` : "";
+            setBulkStatus(
+                added > 0
+                    ? `✅ Aggiunte ${added} parole al vocabolario${skippedText}.`
+                    : `Tutte le ${skipped} parole trovate erano già presenti nel vocabolario.`,
+                added > 0 ? 'ok' : 'warn'
+            );
+        }
+
+        function previewBulkText() {
+            const raw = document.getElementById('bulk-text-input').value;
+            if (!raw.trim()) {
+                setBulkStatus("Incolla o scrivi prima del testo con le coppie di parole.", 'warn');
+                return;
+            }
+            const order = document.getElementById('bulk-order').value;
+            const parsed = parseVocabText(raw, order, true);
+            bulkRows = [];
+            parsed.forEach(p => {
+                const dup = isDuplicateSk(p.sk) || bulkRows.some(r => normalizeSk(r.sk) === normalizeSk(p.sk));
+                bulkRows.push({ sk: p.sk, it: p.it, dup, checked: !dup });
+            });
+            if (bulkRows.length) {
+                setBulkStatus(`Trovate ${bulkRows.length} coppie. Controllale qui sotto.`, 'info');
+            } else {
+                setBulkStatus("Nessuna coppia riconosciuta. Usa un separatore come =, -, :, →, tab o virgola.", 'warn');
+            }
+            renderBulkRows();
+        }
+
+        function renderBulkRows() {
+            const box = document.getElementById('bulk-rows');
+            document.getElementById('bulk-results').classList.toggle('hidden', bulkRows.length === 0);
+            box.innerHTML = bulkRows.map((r, i) => `
+                <div class="p-2.5 flex items-center gap-2">
+                    <input type="checkbox" ${r.checked ? "checked" : ""} onchange="bulkRows[${i}].checked=this.checked" class="accent-emerald-500 shrink-0">
+                    <div class="flex-1 grid grid-cols-2 gap-1.5 min-w-0">
+                        <input type="text" value="${escapeHtml(r.sk)}" oninput="bulkEdit(${i},'sk',this.value)" class="min-w-0 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-indigo-300" aria-label="Slovacco">
+                        <input type="text" value="${escapeHtml(r.it)}" oninput="bulkEdit(${i},'it',this.value)" class="min-w-0 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white" aria-label="Italiano">
+                    </div>
+                    <button type="button" onclick="bulkSwap(${i})" title="Inverti slovacco/italiano" class="text-slate-400 hover:text-white text-sm px-1.5">⇄</button>
+                    <button type="button" onclick="bulkRemove(${i})" title="Rimuovi" class="text-slate-500 hover:text-rose-400 text-xs px-1.5">✕</button>
+                    ${r.dup ? '<span class="text-[10px] text-amber-400 shrink-0">già presente</span>' : ''}
+                </div>
+            `).join('');
+        }
+
+        function bulkEdit(i, field, value) {
+            bulkRows[i][field] = value;
+        }
+        function bulkSwap(i) {
+            const r = bulkRows[i];
+            [r.sk, r.it] = [r.it, r.sk];
+            r.dup = isDuplicateSk(r.sk);
+            r.checked = !r.dup;
+            renderBulkRows();
+        }
+        function bulkRemove(i) {
+            bulkRows.splice(i, 1);
+            renderBulkRows();
+        }
+        function clearBulkResults() {
+            bulkRows = [];
+            renderBulkRows();
+            setBulkStatus(null);
+        }
+        function addBulkSelected() {
+            let added = 0, skipped = 0;
+            const addedWords = [];
+            bulkRows.forEach(r => {
+                const sk = (r.sk || "").trim(), it = (r.it || "").trim();
+                if (!r.checked || !sk || !it) return;
+                if (isDuplicateSk(sk)) { skipped++; return; }
+                const item = { sk, it, pos: "other" };
+                vocab.push(item);
+                addedWords.push(item);
+                added++;
+            });
+            persistState();
+            if (addedWords.length) window.slovakSync?.upsertVocabMany(addedWords);
+            renderVocabList();
+            bulkRows = [];
+            renderBulkRows();
+            if (added > 0) {
+                document.getElementById('bulk-text-input').value = "";
+                if (!vCurrent) startVocabSession();
+            }
+            setBulkStatus(`✅ Aggiunte ${added} parole al vocabolario${skipped ? ` (${skipped} già presenti, saltate)` : ""}.`, added > 0 ? 'ok' : 'warn');
+        }
+
+        // =========================================================
+        // ELIMINA TUTTE LE PAROLE (con conferma inline)
+        // =========================================================
+        function askDeleteAllVocab() {
+            if (vocab.length === 0) return;
+            document.getElementById('delete-all-count').innerText = vocab.length;
+            document.getElementById('delete-all-confirm').classList.remove('hidden');
+        }
+
+        function cancelDeleteAllVocab() {
+            document.getElementById('delete-all-confirm').classList.add('hidden');
+        }
+
+        function confirmDeleteAllVocab() {
+            vocab = [];
+            vQueue = [];
+            vIdx = 0;
+            vOk = 0;
+            vKo = 0;
+            vCurrent = null;
+            persistState();
+            window.slovakSync?.deleteAllVocab();
+            updateVocabStats();
+            loadNextVocabCard();
+            renderVocabList();
+            cancelDeleteAllVocab();
+            setBulkStatus("🗑️ Tutte le parole sono state eliminate dal vocabolario.", 'info');
+        }
+
         function renderVocabList() {
             const box = document.getElementById('vocab-list');
+            const listCount = document.getElementById('vocab-list-count');
+            const delAllBtn = document.getElementById('btn-delete-all-vocab');
+            if (listCount) listCount.innerText = vocab.length;
+            if (delAllBtn) delAllBtn.disabled = vocab.length === 0;
+            if (vocab.length === 0) {
+                cancelDeleteAllVocab();
+                box.innerHTML = `<div class="p-6 text-center text-xs sm:text-sm text-slate-500">Il vocabolario è vuoto. Importa parole da foto, da testo fluido oppure aggiungile a mano.</div>`;
+                return;
+            }
             box.innerHTML = vocab.map((w, i) => `
                 <div class="p-3.5 px-5 flex justify-between items-center text-sm">
                     <div>
-                        <span class="font-semibold text-white">${w.it}</span>
+                        <span class="font-semibold text-white">${escapeHtml(w.it)}</span>
                         <span class="text-slate-500 mx-2">→</span>
-                        <span class="text-indigo-300 font-medium">${w.sk}</span>
+                        <span class="text-indigo-300 font-medium">${escapeHtml(w.sk)}</span>
                     </div>
                     <button onclick="deleteVocabWord(${i})" class="text-slate-500 hover:text-rose-400 text-xs px-2 py-1">Elimina</button>
                 </div>
@@ -1026,6 +1356,7 @@
                     chosenVerb = unseenVerbs[Math.floor(Math.random() * unseenVerbs.length)];
                     verbs.push(chosenVerb);
                     persistState();
+                    window.slovakSync?.upsertVerbOne(chosenVerb);
                     const banner = document.getElementById('verb-new-banner');
                     banner.innerText = `✨ Nuovo verbo aggiunto alle flashcard: "${chosenVerb.inf}" (${chosenVerb.it})`;
                     banner.classList.remove('hidden');
@@ -1087,6 +1418,7 @@
             };
             verbs.push(item);
             persistState();
+            window.slovakSync?.upsertVerbOne(item);
             e.target.reset();
             renderVerbList();
         }
@@ -1246,11 +1578,13 @@
             if (unseenV.length > 0 && Math.random() < 0.6) {
                 const nv = unseenV[Math.floor(Math.random() * unseenV.length)];
                 vocab.push(nv);
+                window.slovakSync?.upsertVocabMany([nv]);
                 notes.push(`✨ Nuova parola aggiunta alle Flashcard: <strong>${nv.it}</strong> → <strong>${nv.sk}</strong>`);
             }
             if (unseenVb.length > 0 && Math.random() < 0.6) {
                 const nvb = unseenVb[Math.floor(Math.random() * unseenVb.length)];
                 verbs.push(nvb);
+                window.slovakSync?.upsertVerbOne(nvb);
                 notes.push(`✨ Nuovo verbo aggiunto alle Flashcard Verbi: <strong>${nvb.inf}</strong> (${nvb.it})`);
             }
 
@@ -1303,11 +1637,42 @@
             document.getElementById('s-ko').innerText = sKo;
         }
 
+        // Bridge per sincronizzazione Firebase cloud (PC <-> Telefono)
+        window.__slovakApp = {
+            getVocab: () => vocab,
+            getVerbs: () => verbs,
+            setCloudVocab: (list) => {
+                const prevLen = vocab.length;
+                vocab = Array.isArray(list) ? list : [];
+                persistState();
+                renderVocabList();
+                document.getElementById('v-tot').innerText = vocab.length;
+                if (vocab.length === 0) {
+                    vQueue = [];
+                    vIdx = 0;
+                    vCurrent = null;
+                    loadNextVocabCard();
+                } else if (prevLen === 0 || !vCurrent) {
+                    startVocabSession();
+                } else {
+                    const allowed = new Set(vocab.map(w => normalizeSk(w.sk)));
+                    vQueue = vQueue.filter(w => allowed.has(normalizeSk(w.sk)));
+                }
+            },
+            setCloudVerbs: (list) => {
+                if (!Array.isArray(list) || list.length === 0) return;
+                verbs = list;
+                persistState();
+                renderVerbList();
+            }
+        };
+
         // Avvio iniziale
         persistState();
         startVocabSession();
         nextVerbQuestion();
         generateSentenceExercise();
     </script>
+    <script type="module" src="/firebase-sync.js"></script>
 </body>
 </html>

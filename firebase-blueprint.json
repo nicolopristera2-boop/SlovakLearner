@@ -1,0 +1,170 @@
+{
+  "entities": {
+    "VocabWord": {
+      "title": "VocabWord",
+      "description": "A Slovak-Italian vocabulary flashcard owned by a single user and synced across devices.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the user who owns this word.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "sk": {
+          "type": "string",
+          "description": "Slovak word or phrase.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "it": {
+          "type": "string",
+          "description": "Italian translation.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "pos": {
+          "type": "string",
+          "description": "Part of speech.",
+          "enum": ["noun", "adj", "adv", "pron", "prep", "conj", "num", "phrase", "other"]
+        },
+        "gender": {
+          "type": "string",
+          "description": "Optional grammatical gender.",
+          "enum": ["m_anim", "m_inan", "f", "n", ""]
+        },
+        "gen": {
+          "type": "string",
+          "description": "Optional genitive singular form.",
+          "maxLength": 120
+        },
+        "acc": {
+          "type": "string",
+          "description": "Optional accusative singular form.",
+          "maxLength": 120
+        },
+        "dat": {
+          "type": "string",
+          "description": "Optional dative singular form.",
+          "maxLength": 120
+        },
+        "loc": {
+          "type": "string",
+          "description": "Optional locative singular form.",
+          "maxLength": 120
+        },
+        "inst": {
+          "type": "string",
+          "description": "Optional instrumental singular form.",
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": ["ownerId", "sk", "it", "pos", "createdAt", "updatedAt"]
+    },
+    "VerbEntry": {
+      "title": "VerbEntry",
+      "description": "A Slovak verb with present-tense conjugation forms owned by a single user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the user who owns this verb.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "inf": {
+          "type": "string",
+          "description": "Slovak infinitive.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "it": {
+          "type": "string",
+          "description": "Italian meaning.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "forms": {
+          "type": "object",
+          "description": "Map of present-tense conjugated forms keyed by ja, ty, on, my, vy, oni."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": ["ownerId", "inf", "it", "forms", "createdAt", "updatedAt"]
+    },
+    "UserSyncMeta": {
+      "title": "UserSyncMeta",
+      "description": "Tracks whether the user has completed initial cloud deck upload/seeding.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the user.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "vocabSeeded": {
+          "type": "boolean",
+          "description": "True once initial vocabulary upload has been executed."
+        },
+        "verbsSeeded": {
+          "type": "boolean",
+          "description": "True once initial verbs upload has been executed."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": ["ownerId", "vocabSeeded", "verbsSeeded", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/vocab/{wordId}": {
+      "schema": {
+        "$ref": "#/entities/VocabWord"
+      },
+      "description": "Per-user Slovak-Italian vocabulary flashcards synced across devices."
+    },
+    "/users/{userId}/verbs/{verbId}": {
+      "schema": {
+        "$ref": "#/entities/VerbEntry"
+      },
+      "description": "Per-user Slovak verb conjugation entries synced across devices."
+    },
+    "/users/{userId}/meta/{metaId}": {
+      "schema": {
+        "$ref": "#/entities/UserSyncMeta"
+      },
+      "description": "Per-user sync state sentinel document (syncState)."
+    }
+  }
+}

@@ -1,0 +1,224 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net: Default-deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // =========================================================
+    // Global Helpers
+    // =========================================================
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 1
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidOptionalString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    // =========================================================
+    // Validation Blueprints
+    // =========================================================
+    function isValidVocabWord(data, userId) {
+      return data.keys().hasAll(['ownerId', 'sk', 'it', 'pos', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'sk', 'it', 'pos', 'gender', 'gen', 'acc', 'dat', 'loc', 'inst', 'createdAt', 'updatedAt'])
+        && data.ownerId is string
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && data.ownerId.size() >= 1
+        && data.ownerId.size() <= 128
+        && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.sk is string
+        && data.sk.size() >= 1
+        && data.sk.size() <= 120
+        && data.it is string
+        && data.it.size() >= 1
+        && data.it.size() <= 120
+        && data.pos is string
+        && data.pos in ['noun', 'adj', 'adv', 'pron', 'prep', 'conj', 'num', 'phrase', 'other']
+        && (!('gender' in data) || (data.gender is string && data.gender in ['m_anim', 'm_inan', 'f', 'n', '']))
+        && isValidOptionalString(data, 'gen', 120)
+        && isValidOptionalString(data, 'acc', 120)
+        && isValidOptionalString(data, 'dat', 120)
+        && isValidOptionalString(data, 'loc', 120)
+        && isValidOptionalString(data, 'inst', 120)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidVerbForms(forms) {
+      return forms is map
+        && forms.keys().hasAll(['ja', 'ty', 'on', 'my', 'vy', 'oni'])
+        && forms.keys().hasOnly(['ja', 'ty', 'on', 'my', 'vy', 'oni'])
+        && forms.ja is string && forms.ja.size() >= 1 && forms.ja.size() <= 80
+        && forms.ty is string && forms.ty.size() >= 1 && forms.ty.size() <= 80
+        && forms.on is string && forms.on.size() >= 1 && forms.on.size() <= 80
+        && forms.my is string && forms.my.size() >= 1 && forms.my.size() <= 80
+        && forms.vy is string && forms.vy.size() >= 1 && forms.vy.size() <= 80
+        && forms.oni is string && forms.oni.size() >= 1 && forms.oni.size() <= 80;
+    }
+
+    function isValidVerbEntry(data, userId) {
+      return data.keys().hasAll(['ownerId', 'inf', 'it', 'forms', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'inf', 'it', 'forms', 'createdAt', 'updatedAt'])
+        && data.ownerId is string
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && data.ownerId.size() >= 1
+        && data.ownerId.size() <= 128
+        && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.inf is string
+        && data.inf.size() >= 1
+        && data.inf.size() <= 80
+        && data.it is string
+        && data.it.size() >= 1
+        && data.it.size() <= 120
+        && isValidVerbForms(data.forms)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserSyncMeta(data, userId) {
+      return data.keys().hasAll(['ownerId', 'vocabSeeded', 'verbsSeeded', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'vocabSeeded', 'verbsSeeded', 'createdAt', 'updatedAt'])
+        && data.ownerId is string
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && data.ownerId.size() >= 1
+        && data.ownerId.size() <= 128
+        && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.vocabSeeded is bool
+        && data.verbsSeeded is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // =========================================================
+    // User-Scoped Collections
+    // =========================================================
+    match /users/{userId}/vocab/{wordId} {
+      allow get: if isValidId(userId)
+        && isValidId(wordId)
+        && isOwner(userId)
+        && existing().ownerId == request.auth.uid;
+
+      allow list: if isValidId(userId)
+        && isOwner(userId)
+        && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isSignedIn()
+        && isValidId(userId)
+        && isValidId(wordId)
+        && isValidVocabWord(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isOwner(userId);
+
+      allow update: if isSignedIn()
+        && isValidId(userId)
+        && isValidId(wordId)
+        && isValidVocabWord(incoming(), userId)
+        && isOwner(userId)
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['sk', 'it', 'pos', 'gender', 'gen', 'acc', 'dat', 'loc', 'inst', 'updatedAt']);
+
+      allow delete: if isValidId(userId)
+        && isValidId(wordId)
+        && isOwner(userId)
+        && existing().ownerId == request.auth.uid;
+    }
+
+    match /users/{userId}/verbs/{verbId} {
+      allow get: if isValidId(userId)
+        && isValidId(verbId)
+        && isOwner(userId)
+        && existing().ownerId == request.auth.uid;
+
+      allow list: if isValidId(userId)
+        && isOwner(userId)
+        && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isSignedIn()
+        && isValidId(userId)
+        && isValidId(verbId)
+        && isValidVerbEntry(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isOwner(userId);
+
+      allow update: if isSignedIn()
+        && isValidId(userId)
+        && isValidId(verbId)
+        && isValidVerbEntry(incoming(), userId)
+        && isOwner(userId)
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['inf', 'it', 'forms', 'updatedAt']);
+
+      allow delete: if isValidId(userId)
+        && isValidId(verbId)
+        && isOwner(userId)
+        && existing().ownerId == request.auth.uid;
+    }
+
+    match /users/{userId}/meta/{metaId} {
+      allow get: if isValidId(userId)
+        && metaId == 'syncState'
+        && isOwner(userId)
+        && (resource == null || existing().ownerId == request.auth.uid);
+
+      allow list: if false;
+
+      allow create: if isSignedIn()
+        && isValidId(userId)
+        && metaId == 'syncState'
+        && isValidUserSyncMeta(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isOwner(userId);
+
+      allow update: if isSignedIn()
+        && isValidId(userId)
+        && metaId == 'syncState'
+        && isValidUserSyncMeta(incoming(), userId)
+        && isOwner(userId)
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['vocabSeeded', 'verbsSeeded', 'updatedAt']);
+
+      allow delete: if false;
+    }
+  }
+}

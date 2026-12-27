@@ -1,0 +1,8 @@
+{
+  "name": "Palestra Slovacco • Slovenčina Studio",
+  "description": "App per imparare lo slovacco dall'italiano con flashcard, coniugazione dei verbi, frasi per caso grammaticale e importazione OCR da foto.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
